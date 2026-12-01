@@ -1,8 +1,8 @@
 name = "slime-squash"
-main = "worker.js"
+main = "src/worker.js"
 compatibility_date = "2024-11-01"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "slime-squash"
-database_id = "93eb6b36-aff9-489d-875b-5e387c0bb596"
+database_id = "PASTE_YOUR_DATABASE_ID_HERE"
