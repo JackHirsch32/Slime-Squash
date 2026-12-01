@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slime Squash: Rent Is Due</title>
+<style>
+:root{--bg:#0e0b18;--panel:#1f1830;--ink:#f6f0e6;--dim:#a99fbd;--gold:#ffc83d;--red:#ff5d6c;--green:#5de0a0;--btn:#7c5cff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:radial-gradient(circle at 50% 0,#27203d,var(--bg));color:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;min-height:100%}
+#wrap{max-width:900px;margin:0 auto;padding:10px}
+h1{font-size:20px;margin:4px 0 8px}
+#hud{display:flex;gap:10px;align-items:center;font-weight:bold;margin-bottom:6px;flex-wrap:wrap}
+#cash{color:var(--gold);font-size:20px;min-width:150px}
+.bar{flex:1;min-width:120px;height:18px;background:#0007;border-radius:9px;overflow:hidden;border:2px solid #fff2}
+#pat{height:100%;width:100%;background:linear-gradient(#8dffc5,#27b97a);transition:width .1s}
+#combo{min-width:90px;color:var(--gold)}
+canvas{width:100%;border-radius:14px;touch-action:none;cursor:crosshair;display:block;box-shadow:0 8px 30px #000a}
+#shop{display:none;background:var(--panel);border-radius:14px;padding:12px;margin-top:10px;border:2px solid #fff1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tabs button{background:#0004}.tabs button.on{background:var(--btn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.card{background:#0004;border-radius:10px;padding:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+small{color:var(--dim);display:block;margin-top:2px;font-size:11px}
+button{background:var(--btn);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:bold;cursor:pointer;font-size:14px}
+button:disabled,.cant{opacity:.45}
+button.go{background:linear-gradient(#ffd75e,#ffb400);color:#2a1d00;font-size:18px;width:100%;margin-top:12px;padding:12px}
+#storm{background:linear-gradient(#5de0a0,#1c9a8a);display:none}
+.late{color:var(--red)}.paid{color:var(--green)}
+input{flex:1;min-width:0;background:#0006;color:var(--ink);border:2px solid #fff2;border-radius:9px;padding:8px;font-size:14px}
+.row{display:flex;gap:8px;padding:6px 10px;border-radius:8px;font-size:14px}.row:nth-child(odd){background:#0003}.row.me{background:#7c5cff55}.row span:nth-child(2){flex:1}.row span:first-child{width:28px;color:var(--gold)}.row small{display:inline;margin:0}
+#note{color:var(--dim);font-size:13px;margin:6px 0}
+#dayline{background:#0006;border-radius:10px;padding:7px 12px;margin-bottom:6px;font-weight:bold;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#dayline .warn{color:var(--red)}
+#treewrap{overflow-x:auto;border-radius:10px;background:#0005}
+#tree{position:relative;width:820px;height:420px}
+#tree svg{position:absolute;inset:0}
+.node{position:absolute;width:142px;height:74px;border-radius:12px;padding:6px 8px;background:#32284d;border:2px solid #7c5cff;cursor:pointer;font-size:13px;line-height:1.15}
+.node b{display:block}.node em{position:absolute;right:8px;bottom:5px;font-style:normal;color:var(--gold);font-weight:bold}
+.node.locked{opacity:.3;border-color:#555;cursor:default;filter:grayscale(1)}
+.node.maxed{border-color:var(--green);background:#1d3d34}
+.node.root{border-color:var(--gold);background:#4a3a14;cursor:default;text-align:center;padding-top:20px}
+.node.cant{cursor:default}
+.node.lit{box-shadow:0 0 12px #7c5cff99}
+</style></head><body>
+<div id="wrap">
+<h1>🟢 Slime Squash: Rent Is Due</h1>
+<div id="hud"><span id="cash">$0</span><div class="bar"><div id="pat"></div></div><span id="combo"></span><button id="storm">⚡ Storm</button></div>
+<div id="dayline"></div><canvas id="c" width="860" height="440"></canvas>
+<div id="note">Poke loot slimes before they hop away. Combo 10 triggers 🔥 FEVER. Avoid the angry red spikers.</div>
+<div id="shop"></div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=860,H=440,$=id=>document.getElementById(id);
+const BILLS=[["Phone",90,"+15% loot"],["Deposit",320,"+20 patience"],["Electric",800,"Spikers cost less"],["Car loan",2500,"+25% loot"],["Student loan",8000,"Golds appear more"],["Mortgage",25000,"+40% loot"]];
+const HUS=[["🍋 Lemonade Stand",40,.6],["🐕 Dog Walking",400,4],["🏪 Pawn Shop",3500,28],["🎰 Tiny Casino",30000,190]];
+// skill tree: id,name,desc,max,baseCost,col(0-4),row(1-3),parent
+const X=[75,245,410,575,745],Y=[34,134,234,334];
+const NODES=[
+["p1","Strong Poke","+35% loot",5,30,0,1,"root"],["p2","Crit Poke","10% chance x3 loot",5,80,0,2,"p1"],["p3","Golden Touch","Gold slimes +50% loot",3,200,0,3,"p2"],
+["s1","Herbal Tea","+10 max patience",5,40,1,1,"root"],["s2","Espresso","Combos refund patience",5,90,1,2,"s1"],["s3","Second Wind","Revive once per run",1,300,1,3,"s2"],
+["c1","Slime Farm","Slimes spawn faster",5,100,2,1,"root"],["c2","Thick Gloves","Spiker penalties shrink",3,120,2,2,"c1"],["c3","Bribe Collector","Collector skims less",3,500,2,3,"c2"],
+["l1","Lucky Socks","More gold slimes",5,60,3,1,"root"],["l2","Long Reach","Bigger poke radius",5,70,3,2,"l1"],["l3","Fever Lover","Fever lasts longer",3,250,3,3,"l2"],
+["t1","🧹 Sweeper Bot","Auto-pokes for free",5,150,4,1,"root"],["t2","🦇 Bat Buddy","Swoops golds and heavies, x2",5,400,4,2,"t1"],["t3","⚡ Slime Storm","Active: summon a swarm",5,250,4,3,"t2"]];
+const fresh=()=>({cash:0,runs:0,total:0,day:1,nextRent:6,rent:60,rentN:0,strikes:0,ema:0,pass:0,sk:{},hus:[0,0,0,0],bills:BILLS.map(b=>({n:b[0],a:b[1],perk:b[2],paid:false}))});
+const CK='slimesquash';
+function setCk(v){try{document.cookie=CK+'='+encodeURIComponent(v)+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}}
+function getCk(){try{const m=document.cookie.split('; ').find(x=>x.startsWith(CK+'='));return m?decodeURIComponent(m.slice(CK.length+1)):null}catch(e){return null}}
+const pack=()=>JSON.stringify({...S,bills:S.bills.map(b=>[b.paid?1:0,b.a])});
+let S=fresh();try{let raw=getCk();if(!raw)try{raw=localStorage.getItem(CK)}catch(e){}const l=raw&&JSON.parse(raw);if(l&&l.sk){const f=fresh();S=Object.assign(f,l);S.bills=f.bills.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?{...b,paid:!!x[0],a:x[1]}:(x&&x.n?x:b)})}}catch(e){S=fresh()}
+const save=()=>{const p=pack();setCk(p);try{localStorage.setItem(CK,p)}catch(e){}};
+function gc(k){try{const m=document.cookie.split('; ').find(x=>x.startsWith(k+'='));return m?decodeURIComponent(m.slice(k.length+1)):null}catch(e){return null}}
+let ME;try{ME=JSON.parse(gc('ss_me')||localStorage.getItem('ss_me'))}catch(e){}
+if(!ME||!ME.pid)ME={pid:Math.random().toString(36).slice(2)+Date.now().toString(36),name:''};
+const saveMe=()=>{const v=JSON.stringify(ME);try{document.cookie='ss_me='+encodeURIComponent(v)+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}try{localStorage.setItem('ss_me',v)}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const lv=id=>S.sk[id]||0,fmt=n=>'$'+(n<100?n.toFixed(n<10?1:0):Math.floor(n).toLocaleString());
+const perk=p=>S.bills.some(b=>b.paid&&b.perk===p);
+const vis=()=>S.bills.filter((b,i)=>i<=Math.floor(S.runs/2)+1),unpaid=()=>vis().filter(b=>!b.paid),tax=()=>Math.min(.6,unpaid().length*.08)*(1-.25*lv('c3'));
+const maxPat=()=>60+lv('s1')*10+(perk("+20 patience")?20:0);
+const lootM=()=>(1+lv('p1')*.35)*(perk("+15% loot")?1.15:1)*(perk("+25% loot")?1.25:1)*(perk("+40% loot")?1.4:1);
+const reach=()=>6+lv('l2')*5,goldCh=()=>.06+lv('l1')*.025+(perk("Golds appear more")?.06:0);
+const income=()=>S.hus.reduce((a,n,i)=>a+n*HUS[i][2],0),stormCD=()=>Math.max(8,30-lv('t3')*4);
+let run=null,slimes=[],pops=[],coins=[],drops=[],fx=[],mouse={x:-99,y:-99},shake=0,last=0,tab=0;
+
+// ---------- cave background ----------
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+(function(){const g=bg.getContext('2d');
+let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#150c28');gr.addColorStop(.7,'#2a1a4a');gr.addColorStop(1,'#1a1030');g.fillStyle=gr;g.fillRect(0,0,W,H);
+g.fillStyle='#0d0719';for(let x=-20;x<W+40;x+=55){const h=30+((x*37)%50);g.beginPath();g.moveTo(x,0);g.lineTo(x+28,0);g.lineTo(x+14,h);g.fill()}
+[[120,250,'#4ff3ff'],[300,280,'#ff6ae0'],[560,260,'#4ff3ff'],[760,285,'#ff6ae0']].forEach(c=>{const r=g.createRadialGradient(c[0],c[1],2,c[0],c[1],110);r.addColorStop(0,c[2]+'88');r.addColorStop(1,c[2]+'00');g.fillStyle=r;g.fillRect(c[0]-110,c[1]-110,220,220);
+ g.fillStyle=c[2];g.beginPath();g.moveTo(c[0],c[1]-34);g.lineTo(c[0]+13,c[1]);g.lineTo(c[0],c[1]+30);g.lineTo(c[0]-13,c[1]);g.fill();g.fillStyle='#fff6';g.beginPath();g.moveTo(c[0],c[1]-34);g.lineTo(c[0]+13,c[1]);g.lineTo(c[0],c[1]);g.fill()});
+gr=g.createLinearGradient(0,H*.7,0,H);gr.addColorStop(0,'#46365f');gr.addColorStop(1,'#1d1530');g.fillStyle=gr;g.fillRect(0,H*.7,W,H*.3);
+g.strokeStyle='#0006';g.lineWidth=3;for(let y=H*.7+30;y<H;y+=36){for(let x=((y/36|0)%2)*45;x<W;x+=90){g.strokeRect(x,y,90,36)}}
+g.fillStyle='#ffffff15';g.fillRect(0,H*.7,W,3);
+for(let i=0;i<40;i++){g.fillStyle='#ffd75e';g.beginPath();g.ellipse(30+i*6%110,H-14-(i%4)*6,7,3,0,0,7);g.fill()}
+})();
+
+// ---------- game ----------
+const PAL={soft:['#8bff8f','#2fb34a'],gold:['#ffe27a','#d49a00'],heavy:['#7f95ff','#3b4fb8'],runner:['#6ff0ee','#1f9aa0'],spike:['#ff7a86','#b01e35']};
+function start(){updateDay();$('shop').style.display='none';$('note').textContent='Squash the slimes!';
+ run={pat:maxPat(),earn:0,combo:0,best:0,sp:0,fever:0,bot:2,bat:3,sCD:0,used:false};slimes=[];pops=[];drops=[];coins=[];fx=[];last=performance.now();
+ $('storm').style.display=lv('t3')?'inline-block':'none';requestAnimationFrame(loop)}
+function spawn(){const r=Math.random(),g=goldCh();let t='soft';
+ if(r<g)t='gold';else if(r<g+.13)t='spike';else if(r<g+.28)t='heavy';else if(r<g+.40)t='runner';
+ const d=Math.random()<.5?1:-1,sp=(t==='runner'?230:80)+Math.random()*50;
+ slimes.push({x:d>0?-60:W+60,y:H*.72+Math.random()*(H*.2),vx:d*sp,ph:Math.random()*6,t,hp:t==='heavy'?3:1,r:t==='heavy'?42:t==='runner'?26:34,fl:0,by:0,dir:d})}
+function storm(){if(!run||!lv('t3')||run.sCD>0)return;run.sCD=stormCD();shake=10;const n=8+lv('t3')*2;for(let i=0;i<n;i++){spawn();const c=slimes[slimes.length-1];if(c.t==='spike')c.t='soft';c.x=Math.random()*W;c.vx*=.4}}
+function flip(c,free,mult){c.fl=.25;
+ if(c.t==='spike'){const pen=Math.max(4,14-lv('c2')*3)-(perk("Spikers cost less")?3:0),stl=Math.max(.05,.25-lv('c2')*.06)*(perk("Spikers cost less")?.6:1);
+  if(!free){run.pat-=pen;run.combo=0;shake=8}const lost=run.earn*stl;run.earn-=lost;pop(c.x,c.by,'-'+fmt(lost),'#ff5d6c');splat(c);rm(c);return}
+ if(!free)run.pat-=3;c.hp--;
+ if(c.hp>0){pop(c.x,c.by-34,'boing','#ffc83d');shake=Math.max(shake,3);return}
+ run.combo++;run.best=Math.max(run.best,run.combo);
+ if(run.combo===10)run.fever=6+lv('l3')*2,pop(W/2,90,'🔥 FEVER! 🔥','#ff9a3d');
+ let base={gold:18*(1+lv('p3')*.5),heavy:6,runner:4,soft:1+Math.random()*2.5}[c.t];
+ let v=base*lootM()*(1+Math.min(run.combo,30)*.08)*(run.fever>0?2:1)*(mult||1),txt='+';
+ if(!free&&Math.random()<lv('p2')*.1){v*=3;txt='💥 '}
+ run.earn+=v;if(run.combo%5===0)run.pat=Math.min(maxPat(),run.pat+2+lv('s2')*2);
+ pop(c.x,c.by,txt+fmt(v),c.t==='gold'?'#ffd75e':'#7dffbb');
+ for(let i=0;i<(c.t==='gold'?14:7);i++)coins.push({x:c.x,y:c.by,vx:(Math.random()-.5)*400,vy:-Math.random()*300,t:0});
+ splat(c);shake=Math.max(shake,c.t==='gold'?7:2);rm(c)}
+function splat(c){for(let i=0;i<12;i++)drops.push({x:c.x,y:c.by,vx:(Math.random()-.5)*380,vy:-Math.random()*320,l:.7,col:PAL[c.t][0]})}
+const rm=c=>{const i=slimes.indexOf(c);if(i>=0)slimes.splice(i,1)},pop=(x,y,t,c)=>pops.push({x,y,t,c,l:1});
+function hit(x,y){if(!run)return;let t=null;
+ for(let i=slimes.length-1;i>=0;i--){const c=slimes[i];if(Math.hypot(c.x-x,c.by-y)<=c.r+reach()){t=c;break}}
+ if(!t){run.pat-=2;run.combo=0;pop(x,y,'miss','#a99fbd');return}flip(t,false)}
+const ptr=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height};
+cv.addEventListener('pointerdown',e=>{ptr(e);hit(mouse.x,mouse.y)});cv.addEventListener('pointermove',ptr);
+$('storm').onclick=storm;addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();storm()}});
+function helper(k){const pool=k==='bat'?slimes.filter(c=>c.t==='gold'||c.t==='heavy'):slimes.filter(c=>c.t!=='spike');if(!pool.length)return;
+ const c=pool[Math.random()*pool.length|0];fx.push({k,x:c.x,y:c.by,l:.5});flip(c,true,k==='bat'?2:1)}
+function loop(now){if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
+ run.pat-=dt*1.6;run.sp-=dt;run.fever=Math.max(0,run.fever-dt);run.sCD=Math.max(0,run.sCD-dt);
+ if(run.sp<=0){spawn();run.sp=Math.max(.22,.85-lv('c1')*.1)*(.8+Math.random()*.4)*(run.fever>0?.6:1)}
+ if(lv('t1')&&(run.bot-=dt)<=0){run.bot=Math.max(.7,3-lv('t1')*.35);helper('bot')}
+ if(lv('t2')&&(run.bat-=dt)<=0){run.bat=Math.max(1.2,4.5-lv('t2')*.4);helper('bat')}
+ slimes.forEach(c=>{c.x+=c.vx*dt;c.ph+=dt*2;c.by=c.y-Math.abs(Math.sin(c.ph*1.5))*42;c.fl=Math.max(0,c.fl-dt)});
+ slimes=slimes.filter(c=>c.x>-90&&c.x<W+90);
+ pops.forEach(p=>{p.y-=40*dt;p.l-=dt*1.1});pops=pops.filter(p=>p.l>0);fx.forEach(f=>f.l-=dt);fx=fx.filter(f=>f.l>0);
+ drops.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt});drops=drops.filter(p=>p.l>0);
+ coins.forEach(p=>{p.t+=dt;if(p.t<.3){p.x+=p.vx*dt;p.y+=p.vy*dt}else{const dx=60-p.x,dy=16-p.y,d=Math.hypot(dx,dy),s=(500+p.t*900)*dt;p.x+=dx/d*s;p.y+=dy/d*s;if(d<16)p.dead=1}});coins=coins.filter(p=>!p.dead);
+ shake*=Math.pow(.02,dt);
+ if(run.pat<=0&&lv('s3')&&!run.used){run.used=true;run.pat=maxPat()*.3;pop(W/2,130,'💚 Second Wind!','#7dffbb')}
+ draw();
+ const pc=Math.max(0,run.pat)/maxPat();$('pat').style.width=pc*100+'%';
+ $('cash').textContent=fmt(S.cash)+' (+'+fmt(run.earn)+')';
+ $('combo').textContent=run.fever>0?'🔥 x'+run.combo:run.combo>1?'x'+run.combo:'';
+ $('storm').disabled=run.sCD>0;$('storm').textContent=run.sCD>0?'⚡ '+run.sCD.toFixed(0)+'s':'⚡ Storm [Space]';
+ if(run.pat<=0)return end();requestAnimationFrame(loop)}
+function slime(c){const [a,b]=PAL[c.t],s=c.r*(1+c.fl*.5),ph=Math.abs(Math.sin(c.ph*1.5)),sq=1+(.18*(1-ph))-.1*ph,w=s*sq,h=s*.95/sq,gy=c.y+s*.5;
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(c.x,gy,s*(1-ph*.3),s*.2,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(c.x,c.by+s*.45);if(c.dir<0)ctx.scale(1,1);
+ if(c.t==='gold'){ctx.shadowColor='#ffd75e';ctx.shadowBlur=24}
+ if(c.t==='spike'){ctx.fillStyle=b;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*w*.28-7,-h*(.9-Math.abs(i)*.14));ctx.lineTo(i*w*.28,-h*(1.35-Math.abs(i)*.2));ctx.lineTo(i*w*.28+7,-h*(.9-Math.abs(i)*.14));ctx.fill()}}
+ const g=ctx.createLinearGradient(0,-h*1.2,0,h*.2);g.addColorStop(0,a);g.addColorStop(1,b);
+ ctx.fillStyle=g;ctx.strokeStyle='#0007';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-w,0);ctx.bezierCurveTo(-w,-h*1.6,w,-h*1.6,w,0);ctx.bezierCurveTo(w*.6,h*.22,-w*.6,h*.22,-w,0);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ ctx.fillStyle='#ffffff77';ctx.beginPath();ctx.ellipse(-w*.45,-h*.85,w*.22,h*.12,-.5,0,7);ctx.fill();
+ const ey=-h*.5,ex=w*.32;ctx.fillStyle='#fff';[-1,1].forEach(q=>{ctx.beginPath();ctx.ellipse(q*ex,ey,s*.17,s*.21,0,0,7);ctx.fill()});
+ ctx.fillStyle='#1a1030';[-1,1].forEach(q=>{ctx.beginPath();ctx.arc(q*ex+c.dir*3,ey+2,s*.09,0,7);ctx.fill()});
+ ctx.strokeStyle='#1a1030';ctx.lineWidth=3;ctx.beginPath();
+ if(c.t==='spike'){ctx.moveTo(-ex-8,ey-14);ctx.lineTo(-ex+6,ey-8);ctx.moveTo(ex+8,ey-14);ctx.lineTo(ex-6,ey-8);ctx.moveTo(-8,-h*.15);ctx.lineTo(8,-h*.15)}
+ else ctx.arc(0,-h*.25,s*.17,.2,Math.PI-.2);ctx.stroke();
+ if(c.t==='heavy'){ctx.fillStyle='#9aa3b8';ctx.beginPath();ctx.moveTo(-w*.8,-h*.85);ctx.quadraticCurveTo(0,-h*1.75,w*.8,-h*.85);ctx.lineTo(w*.8,-h*.7);ctx.lineTo(-w*.8,-h*.7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('x'+c.hp,0,h*.1)}
+ if(c.t==='gold'){ctx.font='18px serif';ctx.textAlign='center';ctx.fillText('💰',0,-h*.9)}
+ if(c.t==='runner'){ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(-c.dir*(w+8),-h*.6+i*9);ctx.lineTo(-c.dir*(w+28),-h*.6+i*9)}ctx.stroke()}
+ ctx.restore()}
+function draw(){ctx.save();ctx.clearRect(0,0,W,H);if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ ctx.drawImage(bg,0,0);
+ if(run&&run.fever>0){ctx.fillStyle='rgba(255,110,40,'+(.12+Math.sin(performance.now()/120)*.05)+')';ctx.fillRect(0,0,W,H)}
+ [...slimes].sort((a,b)=>a.y-b.y).forEach(slime);
+ fx.forEach(f=>{ctx.globalAlpha=f.l*2;ctx.font='34px serif';ctx.textAlign='center';ctx.fillText(f.k==='bat'?'🦇':'🧹',f.x,f.y+(.5-f.l)*30);ctx.globalAlpha=1});
+ drops.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l*1.4);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()});ctx.globalAlpha=1;
+ coins.forEach(p=>{ctx.fillStyle='#ffd24a';ctx.strokeStyle='#b07a00';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y,6,Math.abs(Math.cos(p.t*14))*6+1,0,0,7);ctx.fill();ctx.stroke()});
+ ctx.textAlign='center';ctx.font='bold 20px sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#000a';
+ pops.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l);ctx.strokeText(p.t,p.x,p.y);ctx.fillStyle=p.c;ctx.fillText(p.t,p.x,p.y)});ctx.globalAlpha=1;
+ if(run){ctx.strokeStyle='#fff9';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mouse.x,mouse.y,reach()+20,0,7);ctx.stroke()}
+ const v=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,W*.65);v.addColorStop(0,'#0000');v.addColorStop(1,'#000a');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore()}
+function end(){const t=run.earn*tax(),net=run.earn-t;S.cash+=net;S.total+=net;S.runs++;S.day++;const dayEarn=net+S.pass;S.pass=0;S.ema=S.ema?S.ema*.5+dayEarn*.5:dayEarn;
+ S.bills.forEach(b=>{if(!b.paid&&vis().includes(b))b.a=Math.ceil(b.a*1.08)});
+ const info={e:run.earn,t,net,best:run.best,rent:rentCheck()};run=null;slimes=[];$('storm').style.display='none';$('pat').style.width='0';save();draw();submitScore();shop(info)}
+
+// ---------- days & rent ----------
+function rentCheck(){if(S.day<S.nextRent)return null;
+ if(S.cash>=S.rent){const amt=S.rent;S.cash-=amt;S.rentN++;S.strikes=Math.max(0,S.strikes-1);S.rent=Math.ceil(Math.max(60,S.ema*5*Math.min(1,.5+.04*S.rentN)));S.nextRent=S.day+5;return{ok:1,amt}}
+ S.strikes++;const amt=S.rent;S.rent=Math.ceil(S.rent*1.25);S.nextRent=S.day+1;return{ok:0,amt}}
+function rentMsg(r){if(!r)return'';return r.ok?`<div class="paid">🏠 Rent paid: ${fmt(r.amt)}. Next rent ${fmt(S.rent)} in 5 days (it scales with how fast you earn).</div>`:`<div class="late">⚠️ Couldn’t cover rent (${fmt(r.amt)})! Late fee added, now ${fmt(S.rent)} due tomorrow. Strike ${S.strikes}/3.</div>`}
+function updateDay(){const d=S.nextRent-S.day,bad=d<=1&&S.cash<S.rent;$('dayline').innerHTML=`<span>📅 Day ${S.day}</span><span class="${bad?'warn':''}">🏠 Rent ${fmt(S.rent)} due ${d<=0?'today':'in '+d+' day'+(d>1?'s':'')} (you have ${fmt(S.cash)})</span><span>${'❤️'.repeat(3-S.strikes)}${'🖤'.repeat(S.strikes)}</span>`}
+// ---------- shop & skill tree ----------
+const cost=n=>Math.ceil(n[4]*Math.pow(1.6,lv(n[0]))),huC=i=>Math.ceil(HUS[i][1]*Math.pow(1.15,S.hus[i]));
+const pos=id=>{const n=NODES.find(n=>n[0]===id);return id==='root'?[410,Y[0]]:[X[n[5]],Y[n[6]]]};
+function treeHTML(){let L='';
+ NODES.forEach(n=>{const a=pos(n[7]),b=pos(n[0]),on=n[7]==='root'||lv(n[7])>0;L+=`<line x1="${a[0]}" y1="${a[1]+37}" x2="${b[0]}" y2="${b[1]-37}" stroke="${on?'#7c5cff':'#444'}" stroke-width="${on?4:2}"/>`});
+ let h=`<div id="treewrap"><div id="tree"><svg width="820" height="420">${L}</svg><div class="node root" style="left:${340}px;top:${Y[0]-37}px;width:140px">👆 You<br><small>Spend cash to grow</small></div>`;
+ NODES.forEach(n=>{const [x,y]=pos(n[0]),l=lv(n[0]),locked=n[7]!=='root'&&!lv(n[7]),max=l>=n[3],c=cost(n);
+  h+=`<div class="node ${locked?'locked':max?'maxed':S.cash<c?'cant':'lit'}" ${locked||max?'':`data-c="${c}"`} style="left:${x-71}px;top:${y-37}px" onclick="buy('${n[0]}')"><b>${n[1]}</b>${l}/${n[3]}<small>${n[2]}</small>${max?'':`<em>${fmt(c)}</em>`}</div>`});
+ return h+'</div></div>'}
+function shop(info){updateDay();$('cash').textContent=fmt(S.cash);$('combo').textContent='';let h='';
+ if(info)h+=`<div><b>Run ${S.runs} over.</b> Earned ${fmt(info.e)}${info.t>0?`, <span class="late">collector took ${fmt(info.t)}</span>`:''}. Best combo ${info.best}. Kept <b>${fmt(info.net)}</b>.</div>${rentMsg(info.rent)}`;
+ if(S.strikes>=3){h+=`<h2 class="late">🏚️ Evicted on day ${S.day}!</h2><div>Three missed rents and the landlord changed the locks. Better luck on the next couch.</div><button class="go" onclick="S=fresh();save();shop()">Start over</button>`}
+ else if(S.bills.every(b=>b.paid)){h+=`<h2 class="paid">🎉 Debt free after ${S.day-1} days!</h2><button class="go" onclick="S=fresh();save();shop()">Start over with new bills</button>`}
+ else{h+=`<div class="tabs">${['📬 Bills','🌳 Skill Tree','💼 Hustles','🏆 Leaderboard'].map((n,i)=>`<button class="${tab===i?'on':''}" onclick="tab=${i};shop()">${n}</button>`).join('')}</div>`;
+  if(tab===3)h+=boardHTML();else if(tab===1)h+=treeHTML();else{h+='<div class="grid">';
+   if(tab===0)vis().forEach(b=>{const i=S.bills.indexOf(b);h+=`<div class="card"><div><b class="${b.paid?'paid':''}">${b.n}</b> ${b.paid?'✔':fmt(b.a)}<small>Perk: ${b.perk}</small></div>${b.paid?'':`<button data-c="${b.a}" ${S.cash<b.a?'disabled':''} onclick="pay(${i})">Pay</button>`}</div>`});
+   if(tab===2)HUS.forEach((u,i)=>h+=`<div class="card"><div><b>${u[0]}</b> x${S.hus[i]}<small>+${fmt(u[2])}/s each, only during runs</small></div><button data-c="${huC(i)}" ${S.cash<huC(i)?'disabled':''} onclick="buyH(${i})">${fmt(huC(i))}</button></div>`);
+   h+='</div>'}
+  h+=`<div id="note">Hustle income: <b>${fmt(income())}/s</b>, earned only while you’re in the cave. ${unpaid().length?`Unpaid bills: the collector skims ${Math.round(tax()*100)}% of run earnings and bills grow 8% per run.`:'No overdue bills.'}</div><button class="go" onclick="start()">▶ Enter the cave</button>`}
+ const sx=$('treewrap')?$('treewrap').scrollLeft:0;$('shop').innerHTML=h;$('shop').style.display='block';if($('treewrap'))$('treewrap').scrollLeft=sx;if(tab===3)loadBoard()}
+// ---------- leaderboard (needs the Cloudflare /api/leaderboard function) ----------
+function boardHTML(){return `<div class="card" style="margin-bottom:8px"><div>🏆 Your lifetime earnings: <b>${fmt(S.total)}</b><small>Ranked by total money earned. Your best score is kept even if you restart.</small></div></div><div style="display:flex;gap:6px;margin-bottom:8px"><input id="nm" maxlength="16" placeholder="Your name" value="${esc(ME.name)}"><button onclick="setName()">Save &amp; submit</button></div><div id="board">Loading…</div>`}
+function setName(){const v=($('nm').value||'').replace(/[^\w \-.!]/g,'').trim().slice(0,16);if(!v)return;ME.name=v;saveMe();submitScore().then(()=>{if(tab===3&&!run)loadBoard()})}
+function submitScore(){if(!ME.name)return Promise.resolve();return fetch('/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:ME.pid,name:ME.name,score:Math.floor(S.total),day:S.day})}).catch(()=>{})}
+function loadBoard(){if(!$('board'))return;fetch('/api/leaderboard?id='+encodeURIComponent(ME.pid)).then(r=>r.json()).then(rows=>{if(!$('board'))return;$('board').innerHTML=rows.length?rows.map((r,i)=>`<div class="row ${r.me?'me':''}"><span>${i+1}</span><span>${esc(r.name)}</span><span>${fmt(r.score)} <small>day ${r.day}</small></span></div>`).join(''):'No scores yet. Be the first!'}).catch(()=>{if($('board'))$('board').textContent='Leaderboard is offline here. It works once the game is deployed with the Cloudflare function and D1 database.'})}
+function pay(i){const b=S.bills[i];if(S.cash>=b.a){S.cash-=b.a;b.paid=true;save();shop()}}
+function buy(id){const n=NODES.find(n=>n[0]===id);if(!n||(n[7]!=='root'&&!lv(n[7]))||lv(id)>=n[3])return;const c=cost(n);if(S.cash>=c){S.cash-=c;S.sk[id]=lv(id)+1;save();shop()}}
+function buyH(i){const c=huC(i);if(S.cash>=c){S.cash-=c;S.hus[i]++;save();shop()}}
+setInterval(()=>{const inc=income();if(!inc)return;if(run){S.cash+=inc/10;S.pass+=inc/10;S.total+=inc/10}
+ if(!run){updateDay();$('cash').textContent=fmt(S.cash);document.querySelectorAll('#shop [data-c]').forEach(b=>{const x=S.cash<+b.dataset.c;if(b.tagName==='BUTTON')b.disabled=x;else{b.classList.toggle('cant',x);b.classList.toggle('lit',!x)}})}},100);
+setInterval(save,5000);
+draw();
+if(S.runs>0)shop();else{ctx.fillStyle='#f6f0e6';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=5;ctx.strokeText('Rent is due. Squash some slimes.',W/2,H/2);ctx.fillText('Rent is due. Squash some slimes.',W/2,H/2);
+ $('shop').innerHTML='<button class="go" onclick="start()">▶ Enter the cave</button>';$('shop').style.display='block'}
+</script></body></html>
