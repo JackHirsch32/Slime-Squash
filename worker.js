@@ -1,4 +1,4 @@
-import html from '../index.html';
+import html from './index.html';
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
