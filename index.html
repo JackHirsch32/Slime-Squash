@@ -83,7 +83,7 @@ const CK='slimesquash';
 function setCk(v){try{document.cookie=CK+'='+encodeURIComponent(v)+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}}
 function getCk(){try{const m=document.cookie.split('; ').find(x=>x.startsWith(CK+'='));return m?decodeURIComponent(m.slice(CK.length+1)):null}catch(e){return null}}
 const pack=()=>JSON.stringify({...S,bills:S.bills.map(b=>[b.paid?1:0,b.a])});
-function parseState(raw){try{const l=raw&&JSON.parse(raw);if(!l||!l.sk)return null;const f=fresh(),st=Object.assign(f,l);st.bills=f.bills.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?{...b,paid:!!x[0],a:x[1]||b.a}:(x?{...b,paid:!!x.paid,a:x.a||b.a}:b)});return st}catch(e){return null}}
+function parseState(raw){try{const l=raw&&JSON.parse(raw);if(!l||!l.sk)return null;const f=fresh(),fb=f.bills,st=Object.assign(f,l);st.bills=fb.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?{...b,paid:!!x[0],a:x[1]||b.a}:(x?{...b,paid:!!x.paid,a:x.a||b.a}:b)});return st}catch(e){return null}}
 let S=parseState(getCk()||(()=>{try{return localStorage.getItem(CK)}catch(e){return null}})())||fresh();
 const save=()=>{if(window.__out)return;const p=pack();setCk(p);try{localStorage.setItem(CK,p)}catch(e){}};
 function gc(k){try{const m=document.cookie.split('; ').find(x=>x.startsWith(k+'='));return m?decodeURIComponent(m.slice(k.length+1)):null}catch(e){return null}}
