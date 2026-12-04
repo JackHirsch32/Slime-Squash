@@ -535,4 +535,36 @@ function sessionLost(){USER=null;cloudVer=null;lastSent=null;renderAcct();toast(
 async function logout(){if(run){toast('Finish your run first');return}
  if(!confirm('Log out? Your game is safe in your cloud save. It will be cleared from this device.'))return;
  await cloudPush();
- if(pack()!==lastSent&&
+ if(pack()!==lastSent&&!confirm('Your latest progress could not be uploaded. Log out anyway and lose it?'))return;
+ window.__out=1;await api('/api/logout','POST',{}).catch(()=>{});
+ try{[CK,'ss_me',SYNC_K].forEach(x=>localStorage.removeItem(x))}catch(e){}
+ document.cookie=CK+'=;max-age=0;path=/';document.cookie='ss_me=;max-age=0;path=/';location.reload()}
+function getSync(){try{return JSON.parse(localStorage.getItem(SYNC_K))}catch(e){return null}}
+function setSync(){try{localStorage.setItem(SYNC_K,JSON.stringify({uid:USER.id,ver:cloudVer,sent:lastSent}))}catch(e){}}
+function home(){draw();if(S.runs>0)shop();else{ctx.fillStyle='#f6f0e6';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=5;ctx.strokeText('Rent is due. Squash some slimes.',W/2,H/2);ctx.fillText('Rent is due. Squash some slimes.',W/2,H/2);
+ $('shop').innerHTML='<button class="go" onclick="start()">Enter the cave</button>';$('shop').style.display='block'}}
+function applyCloud(r){S=parseState(r.data)||fresh();cloudVer=r.version;save();lastSent=pack();setSync();home();toast('Loaded your cloud save')}
+function showConflict(r){const c=parseState(r.data)||fresh();modalOpen=true;
+ $('modal').innerHTML='<div class="mback"><div class="mbox"><h2>Which save do you want?</h2><div class="mmsg">Your cloud save and this device don’t match. The one you don’t pick will be overwritten.</div><div class="opt"><b>Cloud save</b><small>'+summ(c)+'</small><button id="kc">Use cloud save</button></div><div class="opt"><b>This device</b><small>'+summ(S)+'</small><button id="kl">Use this device</button></div></div></div>';
+ $('kc').onclick=()=>{closeModal();applyCloud(r)};$('kl').onclick=()=>{cloudVer=r.version;closeModal();cloudPush(true)}}
+function reconcile(r){const sy=cloudVer!==null?{uid:USER.id,ver:cloudVer,sent:lastSent}:getSync(),known=sy&&sy.uid===USER.id&&sy.ver!=null;
+ if(!r.data){cloudVer=null;if(hasProgress(S))cloudPush();return}
+ if(known){
+  if(r.version===sy.ver){cloudVer=sy.ver;lastSent=sy.sent;cloudPush();return}
+  if(pack()===sy.sent){applyCloud(r);return}
+ }else{
+  if(!hasProgress(S)){applyCloud(r);return}
+  const c=parseState(r.data);if(c&&c.day===S.day&&c.runs===S.runs&&Math.max(c.life||0,c.total)===Math.max(S.life||0,S.total)){cloudVer=r.version;lastSent=pack();setSync();return}
+ }
+ showConflict(r)}
+async function syncNow(){if(!USER||syncing)return;if(run||modalOpen){deferredSync=true;return}syncing=true;
+ try{const r=await api('/api/save');if(r.status===401)sessionLost();else if(r.status===200)reconcile(r)}catch(e){}finally{syncing=false}}
+async function cloudPush(force){if(!USER||pushing||(modalOpen&&!force))return;const p=pack();if(!force&&p===lastSent)return;pushing=true;
+ try{const r=await api('/api/save','PUT',{data:p,base:cloudVer,force:!!force},{keepalive:true});
+  if(r.status===200){cloudVer=r.version;lastSent=p;setSync()}else if(r.status===409){pushing=false;syncNow()}else if(r.status===401)sessionLost()}catch(e){}finally{pushing=false}}
+setInterval(()=>cloudPush(),10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush();else syncNow()});addEventListener('pagehide',()=>cloudPush());
+
+home();renderAcct();
+api('/api/me').then(r=>{if(r.user){USER=r.user;renderAcct();syncNow()}}).catch(()=>{});
+</script></body></html>
