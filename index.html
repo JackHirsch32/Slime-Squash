@@ -22,6 +22,8 @@ small{color:var(--dim);display:block;margin-top:2px;font-size:11px}
 button{background:var(--btn);color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:bold;cursor:pointer;font-size:14px}
 button:disabled,.cant{opacity:.45}
 button.go{background:linear-gradient(#ffd75e,#ffb400);color:#2a1d00;font-size:18px;width:100%;margin-top:12px;padding:12px}
+button.warnbtn{background:#b83246}
+button.okbtn{background:#1f8a5b}
 #storm{background:linear-gradient(#5de0a0,#1c9a8a);display:none}
 .late{color:var(--red)}.paid{color:var(--green)}
 input{flex:1;min-width:0;background:#0006;color:var(--ink);border:2px solid #fff2;border-radius:9px;padding:8px;font-size:14px}
@@ -30,9 +32,9 @@ input{flex:1;min-width:0;background:#0006;color:var(--ink);border:2px solid #fff
 #dayline{background:#0006;border-radius:10px;padding:7px 12px;margin-bottom:6px;font-weight:bold;font-size:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #dayline .warn{color:var(--red)}
 #treewrap{overflow-x:auto;border-radius:10px;background:#0005}
-#tree{position:relative;width:820px;height:640px}
+#tree{position:relative;width:880px;height:760px}
 #tree svg{position:absolute;inset:0}
-.node{position:absolute;width:142px;height:74px;border-radius:12px;padding:6px 8px;background:#32284d;border:2px solid #7c5cff;cursor:pointer;font-size:13px;line-height:1.15}
+.node{position:absolute;width:146px;height:76px;border-radius:12px;padding:6px 8px;background:#32284d;border:2px solid #7c5cff;cursor:pointer;font-size:12.5px;line-height:1.15}
 .node b{display:block}.node em{position:absolute;right:8px;bottom:5px;font-style:normal;color:var(--gold);font-weight:bold}
 .node.locked{opacity:.3;border-color:#555;cursor:default;filter:grayscale(1)}
 .node.maxed{border-color:var(--green);background:#1d3d34}
@@ -52,21 +54,25 @@ button.ghost{background:#fff2}
 .mmsg{color:var(--dim);font-size:13px}#aerr{color:var(--red);font-size:13px;min-height:1em}
 .mswap{text-align:center;font-size:13px;color:var(--dim)}.mswap a{color:var(--gold)}
 .opt{background:#0004;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rentbox{background:#3a1826;border:2px solid #ff5d6c88;border-radius:12px;padding:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.rentbtns{display:flex;gap:8px;flex-wrap:wrap}
 </style></head><body>
 <div id="wrap">
 <div id="top"><h1>🟢 Slime Squash: Rent Is Due</h1><div id="acct"></div></div>
 <div id="hud"><span id="cash">$0</span><div class="bar"><div id="pat"></div></div><span id="combo"></span><button id="storm">⚡ Storm</button></div>
 <div id="dayline"></div><canvas id="c" width="860" height="440"></canvas>
-<div id="note">Poke slimes before they hop away. Combo 10 triggers 🔥 FEVER. Deeper floors bring tougher, specialized slimes!</div>
+<div id="note">Poke slimes before they hop away. Combo 10 triggers 🔥 FEVER. Deeper floors bring distinct slime mechanics!</div>
 <div id="shop"></div>
 </div>
 <div id="modal"></div><div id="toast"></div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=860,H=440,$=id=>document.getElementById(id);
 const BILLS=[
- ["Phone",140,"+10% loot"],["Deposit",480,"+12 patience"],["Electric",1350,"Spikers cost less"],
+ ["Phone",140,"+10% loot"],["Internet",290,"+8% combo bonus"],["Deposit",480,"+12 patience"],
+ ["Gym",820,"Miss penalty -15%"],["Electric",1350,"Spikers cost less"],["Insurance",2400,"Unpaid rent skim -12%"],
  ["Car loan",4500,"+15% loot"],["Student loan",16000,"Golds appear more"],["Mortgage",58000,"+22% loot"],
- ["Yacht",220000,"+30% loot"],["Island",900000,"+42% loot"],["Castle",3800000,"+55% loot"]
+ ["Yacht",220000,"+30% loot"],["Island",900000,"+42% loot"],["Penthouse",2100000,"+18% hustle income"],
+ ["Castle",3800000,"+55% loot"],["Private Jet",9500000,"Storm cooldown -15%"]
 ];
 const HUS=[
  ["🍋 Lemonade Stand",100,0.35],["🐕 Dog Walking",1100,2.1],["🏪 Pawn Shop",11500,13],
@@ -79,23 +85,27 @@ const BOUNTIES=[
  {id:'b3',name:'Void & Wraith Hunter',desc:'Squash 18 Void/Wraith slimes',goal:18,type:'void',reward:240000},
  {id:'b4',name:'Fever Master',desc:'Reach a 30x combo in runs',goal:30,type:'combo',reward:1100000}
 ];
-// skill tree: id,name,desc,max,baseCost,col(0-4),row(1-5),parent
-const X=[75,245,410,575,745],Y=[34,134,234,334,434,534];
+// skill tree: id,name,desc,max,baseCost,col(0-4),row(1-6),parent
+const X=[82,258,440,622,798],Y=[36,144,252,360,468,576,684];
 const NODES=[
 ["p1","Strong Poke","+20% loot",5,75,0,1,"root"],["p2","Crit Poke","8% chance x2.4 loot",5,200,0,2,"p1"],["p3","Golden Touch","Gold slimes +30% loot",3,550,0,3,"p2"],
+["p4","Mega Poke","+30% loot",10,7500,0,4,"p3"],["p5","Jackpot Crits","Crits hit +0.5x harder",5,65000,0,5,"p4"],["p6","Apex Striker","+25% loot & +5% crit",5,240000,0,6,"p5"],
+
 ["s1","Herbal Tea","+7 max patience",5,90,1,1,"root"],["s2","Espresso","Combos refund patience",5,220,1,2,"s1"],["s3","Second Wind","Revive once per run",1,950,1,3,"s2"],
-["c1","Slime Farm","Slimes spawn faster",5,210,2,1,"root"],["c2","Thick Gloves","Spiker penalties shrink",3,320,2,2,"c1"],["c3","Bribe Collector","Collector skims less",3,1500,2,3,"c2"],
+["s4","Iron Lungs","+9 max patience",10,9500,1,4,"s3"],["s5","Zen Master","Patience drains 5% slower",5,75000,1,5,"s4"],["s6","Calm Focus","Miss & spiker drain -10%",5,260000,1,6,"s5"],
+
+["c1","Slime Farm","Slimes spawn faster",5,210,2,1,"root"],["c2","Thick Gloves","Spiker penalties shrink",3,320,2,2,"c1"],["c3","Bribe Collector","Rent skim -12% per rank",3,1500,2,3,"c2"],
+["c4","Hatchery","Even faster spawns",5,12000,2,4,"c3"],["c5","Landlord Buddy","Rent 5% lower & skim -8%",5,90000,2,5,"c4"],["c6","Syndicate Deal","Hustles +15% & rent -6%",5,320000,2,6,"c5"],
+
 ["l1","Lucky Socks","More gold slimes",5,130,3,1,"root"],["l2","Long Reach","Bigger poke radius",5,170,3,2,"l1"],["l3","Fever Lover","Fever lasts longer",3,680,3,3,"l2"],
-["t2","🦇 Bat Buddy","Swoops golds, crystals & heavies",5,650,4,1,"root"],["t3","⚡ Slime Storm","Active: summon a swarm",5,1200,4,2,"t2"],["t5","Overcharge","Storm cooldown -2s",5,16000,4,3,"t3"],
-["p4","Mega Poke","+30% loot",10,7500,0,4,"p3"],["p5","Jackpot Crits","Crits hit +0.5x harder",5,65000,0,5,"p4"],
-["s4","Iron Lungs","+9 max patience",10,9500,1,4,"s3"],["s5","Zen Master","Patience drains 5% slower",5,75000,1,5,"s4"],
-["c4","Hatchery","Even faster spawns",5,12000,2,4,"c3"],["c5","Landlord Buddy","Rent 5% lower",5,90000,2,5,"c4"],
-["l4","Golden Goose","+2% gold slimes",5,18000,3,4,"l3"],["l5","Wheel Wizard","Better wheel & waves",5,70000,3,5,"l4"],
-["t6","Hazard Ward","Void/Magma/Toxic drain -12%",5,24000,4,4,"t5"],["t7","Storm Conduit","Storm spawns +2 slimes",5,105000,4,5,"t6"]
+["l4","Golden Goose","+2% gold slimes",5,18000,3,4,"l3"],["l5","Wheel Wizard","Better wheel & waves",5,70000,3,5,"l4"],["l6","Fever Surge","Fever mult +0.15 per rank",5,280000,3,6,"l5"],
+
+["t2","🦇 Bat Buddy","Swoops golds & crystals",5,650,4,1,"root"],["t3","⚡ Slime Storm","Active: summon a swarm",5,1200,4,2,"t2"],["t5","Overcharge","Storm cooldown -2s",5,16000,4,3,"t3"],
+["t6","Hazard Ward","Void/Magma/Toxic -12%",5,24000,4,4,"t5"],["t7","Storm Conduit","Storm spawns +2 slimes",5,105000,4,5,"t6"],["t8","Tempest Core","Storm also damages bosses",5,360000,4,6,"t7"]
 ];
 const fresh=()=>({
  cash:0,runs:0,spun:false,total:0,life:0,rep:0,pres:0,depth:1,maxDepth:1,wave:'',
- day:1,nextRent:6,rent:85,rentN:0,strikes:0,ema:0,pass:0,sk:{},hus:[0,0,0,0,0,0,0,0],
+ day:1,nextRent:6,rent:85,rentDue:0,rentN:0,strikes:0,ema:0,pass:0,sk:{},hus:[0,0,0,0,0,0,0,0],
  bProg:{split:0,heavy:0,void:0,combo:0},bClaimed:[],
  bills:BILLS.map(b=>({n:b[0],a:b[1],perk:b[2],paid:false}))
 });
@@ -104,6 +114,7 @@ function setCk(v){try{document.cookie=CK+'='+encodeURIComponent(v)+';max-age=315
 function getCk(){try{const m=document.cookie.split('; ').find(x=>x.startsWith(CK+'='));return m?decodeURIComponent(m.slice(CK.length+1)):null}catch(e){return null}}
 const pack=()=>JSON.stringify({...S,bills:S.bills.map(b=>[b.paid?1:0,b.a])});
 function parseState(raw){try{const l=raw&&JSON.parse(raw);if(!l||!l.sk)return null;const f=fresh(),fb=f.bills,st=Object.assign(f,l);
+ st.rentDue=Number(l.rentDue)||0;
  st.bProg=Object.assign(f.bProg,l.bProg||{});st.bClaimed=Array.isArray(l.bClaimed)?l.bClaimed:[];
  st.bills=fb.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?{...b,paid:!!x[0],a:x[1]||b.a}:(x?{...b,paid:!!x.paid,a:x.a||b.a}:b)});return st}catch(e){return null}}
 let S=parseState(getCk()||(()=>{try{return localStorage.getItem(CK)}catch(e){return null}})())||fresh();
@@ -115,22 +126,28 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lv=id=>S.sk[id]||0;
 const fmt=n=>'$'+(n<100?n.toFixed(n<10?1:0):n<1e6?Math.floor(n).toLocaleString():(()=>{const u=['K','M','B','T','Qa','Qi'];let i=-1;while(n>=1000&&i<5){n/=1000;i++}return n.toFixed(2)+u[i]})());
 const perk=p=>S.bills.some(b=>b.paid&&b.perk===p);
-const vis=()=>S.bills.filter((b,i)=>i<=Math.floor(S.runs/2)+1),unpaid=()=>vis().filter(b=>!b.paid),tax=()=>Math.min(.68,unpaid().length*.095)*(1-.2*lv('c3'));
+const vis=()=>S.bills.filter((b,i)=>i<=Math.floor(S.runs/2)+2),unpaidBills=()=>vis().filter(b=>!b.paid);
+const billSkim=()=>Math.min(.55,unpaidBills().length*.07)*(1-.15*lv('c3'));
+const rentSkim=()=>{
+ if((S.rentDue||0)<=0)return 0;
+ const base=.18*(1-.12*lv('c3'))*(1-.08*lv('c5'))*(perk("Unpaid rent skim -12%")?.88:1);
+ return Math.max(.03,Math.min(.6,base));
+};
 const maxPat=()=>58+lv('s1')*7+lv('s4')*9+(perk("+12 patience")?12:0);
 const huN=i=>S.hus[i]||0;
-// Slower floor & Ascension pacing for 3+ hours of play
 const depthM=()=>Math.pow(1.32,S.depth-1);
 const depthCost=d=>18000*Math.pow(6.8,d-2);
 const ascGain=()=>Math.floor(Math.pow(S.total/450000,0.65));
 const lootM=()=>{
- const raw=(1+lv('p1')*.2+lv('p4')*.3)
+ const raw=(1+lv('p1')*.2+lv('p4')*.3+lv('p6')*.25)
   *(perk("+10% loot")?1.1:1)*(perk("+15% loot")?1.15:1)*(perk("+22% loot")?1.22:1)
   *(perk("+30% loot")?1.3:1)*(perk("+42% loot")?1.42:1)*(perk("+55% loot")?1.55:1)
   *(1+S.rep*.16)*depthM();
  return raw>35?35+(raw-35)*.4:raw;
 };
 const reach=()=>6+lv('l2')*4,goldCh=()=>.045+lv('l1')*.018+lv('l4')*.02+(perk("Golds appear more")?.045:0);
-const income=()=>HUS.reduce((a,u,i)=>a+huN(i)*u[2],0)*(1+S.rep*.16),stormCD=()=>Math.max(6,34-lv('t3')*3-lv('t5')*2);
+const income=()=>HUS.reduce((a,u,i)=>a+huN(i)*u[2],0)*(1+S.rep*.16)*(1+lv('c6')*.15)*(perk("+18% hustle income")?1.18:1);
+const stormCD=()=>Math.max(5,(34-lv('t3')*3-lv('t5')*2)*(perk("Storm cooldown -15%")?.85:1));
 let run=null,slimes=[],pops=[],coins=[],drops=[],fx=[],mouse={x:-99,y:-99},shake=0,last=0,tab=0;
 
 // ---------- cave background ----------
@@ -146,7 +163,7 @@ g.fillStyle='#ffffff15';g.fillRect(0,H*.7,W,3);
 for(let i=0;i<40;i++){g.fillStyle='#ffd75e';g.beginPath();g.ellipse(30+i*6%110,H-14-(i%4)*6,7,3,0,0,7);g.fill()}
 })();
 
-// ---------- floor rosters & game ----------
+// ---------- floor rosters & unique slime behaviors ----------
 const FLOORS=[
  'Slime Cave','Mushroom Grotto','Crystal Vault','Magma Pit','Frozen Depths',
  'Toxic Swamp','Haunted Mines','Void Rift','Dragon’s Hoard','Slime Throne'
@@ -154,28 +171,20 @@ const FLOORS=[
 const FLOOR_ROSTER={
  1:[['soft',44],['runner',20],['heavy',16],['spike',20]],
  2:[['soft',34],['runner',20],['heavy',16],['splitter',12],['spike',18]],
- 3:[['crystal',20],['soft',26],['heavy',18],['splitter',14],['spike',22]],
- 4:[['magma',22],['runner',18],['heavy',18],['splitter',16],['spike',26]],
- 5:[['frost',22],['crystal',16],['heavy',20],['splitter',16],['spike',26]],
- 6:[['toxic',22],['frost',16],['splitter',18],['runner',18],['spike',26]],
- 7:[['wraith',22],['void',18],['heavy',18],['splitter',16],['spike',26]],
+ 3:[['crystal',22],['soft',24],['heavy',18],['splitter',14],['spike',22]],
+ 4:[['magma',24],['runner',16],['heavy',18],['splitter',16],['spike',26]],
+ 5:[['frost',24],['crystal',16],['heavy',18],['splitter',16],['spike',26]],
+ 6:[['toxic',24],['frost',16],['splitter',18],['runner',16],['spike',26]],
+ 7:[['wraith',24],['void',18],['heavy',16],['splitter',16],['spike',26]],
  8:[['void',24],['wraith',20],['crystal',16],['frost',14],['spike',26]],
- 9:[['magma',18],['frost',18],['void',20],['wraith',18],['spike',26]],
+ 9:[['magma',20],['frost',18],['void',18],['wraith',18],['spike',26]],
  10:[['void',22],['wraith',20],['crystal',18],['magma',16],['spike',24]]
 };
 const PAL={
- soft:['#8bff8f','#2fb34a'],
- gold:['#ffe27a','#d49a00'],
- heavy:['#7f95ff','#3b4fb8'],
- runner:['#6ff0ee','#1f9aa0'],
- spike:['#ff7a86','#b01e35'],
- splitter:['#ff9e5e','#b84a14'],
- void:['#c87aff','#5c1fa8'],
- crystal:['#7ef9ff','#2788b8'],
- magma:['#ff7b39','#b52414'],
- frost:['#b8e8ff','#4c88c9'],
- toxic:['#9dff4f','#3e8e18'],
- wraith:['#d9b3ff','#4b2b7a'],
+ soft:['#8bff8f','#2fb34a'],gold:['#ffe27a','#d49a00'],heavy:['#7f95ff','#3b4fb8'],
+ runner:['#6ff0ee','#1f9aa0'],spike:['#ff7a86','#b01e35'],splitter:['#ff9e5e','#b84a14'],
+ void:['#c87aff','#5c1fa8'],crystal:['#7ef9ff','#2788b8'],magma:['#ff7b39','#b52414'],
+ frost:['#b8e8ff','#4c88c9'],toxic:['#9dff4f','#3e8e18'],wraith:['#d9b3ff','#4b2b7a'],
  boss:['#ff66c4','#8a145c']
 };
 function makeSlime(t,x,y,vx,rOverride,hpOverride){
@@ -183,15 +192,16 @@ function makeSlime(t,x,y,vx,rOverride,hpOverride){
  const isTough=t==='heavy'||t==='frost'||t==='crystal';
  const hp=hpOverride||(
   isBoss ? 12 + Math.floor(S.day/2) + Math.floor(S.depth*1.5) :
+  t==='crystal' ? 3 + Math.floor(S.depth/3) :
   isTough ? 3 + Math.floor(S.depth/2) :
   t==='magma'||t==='toxic'||isVoid ? 2 : 1
  );
  const r=rOverride||(isBoss?56:isTough?41:t==='runner'||t==='wraith'?26:isSplit?32:30);
- return {x,y,vx,ph:Math.random()*6,t,hp,r,fl:0,by:0,dir:vx>=0?1:-1};
+ return {x,y,vx,ph:Math.random()*6,t,hp,r,fl:0,by:0,dir:vx>=0?1:-1,pulse:0};
 }
 function start(){
  updateDay();$('shop').style.display='none';
- $('note').textContent=`Floor ${S.depth} (${FLOORS[S.depth-1]}): watch out for tougher slimes and faster drain!`;
+ $('note').textContent=`Floor ${S.depth} (${FLOORS[S.depth-1]}): Magma burns patience, Frost hops slow & tough, Toxic skims on hit/escape, Wraith phases!`;
  const isBossRun=S.day%4===0||S.depth>=5;
  run={pat:maxPat(),earn:0,combo:0,best:0,sp:0,fever:0,bat:3.4,sCD:0,used:false,bossSpawned:false,isBossRun,
   wave:S.wave?{t:S.wave,left:12+lv('l5')*2}:null};
@@ -211,7 +221,7 @@ function spawn(){
  let t=Math.random()<goldCh()?'gold':pickFloorType();
  if(run.wave&&run.wave.left>0)t=run.wave.t;
  const d=Math.random()<.5?1:-1;
- const baseSp=t==='runner'||t==='wraith'?245:t==='magma'||t==='void'?175:t==='frost'||t==='heavy'?72:90;
+ const baseSp=t==='runner'||t==='wraith'?245:t==='magma'||t==='void'?170:t==='frost'||t==='heavy'?68:90;
  const sp=(baseSp+(S.depth-1)*6)+Math.random()*50;
  slimes.push(makeSlime(t,d>0?-60:W+60,H*.72+Math.random()*(H*.2),d*sp));
 }
@@ -219,17 +229,29 @@ function storm(){
  if(!run||!lv('t3')||run.sCD>0)return;run.sCD=stormCD();shake=10;
  const n=6+lv('t3')*2+lv('t7')*2;
  for(let i=0;i<n;i++){spawn();const c=slimes[slimes.length-1];if(c.t==='spike')c.t='soft';c.x=Math.random()*W;c.vx*=.45}
+ if(lv('t8')){slimes.filter(c=>c.t==='boss').forEach(b=>{b.hp=Math.max(1,b.hp-(1+Math.floor(lv('t8')/2)));pop(b.x,b.by-45,'⚡ Tempest!','#5de0a0')})}
 }
 function flip(c,free,mult){
  c.fl=.25;
  if(c.t==='spike'){
-  const pen=Math.max(6,16-lv('c2')*3)-(perk("Spikers cost less")?3:0);
-  const stl=Math.max(.08,.28-lv('c2')*.05)*(perk("Spikers cost less")?.7:1);
+  const calm=1-.1*lv('s6');
+  const pen=Math.max(5,(16-lv('c2')*3-(perk("Spikers cost less")?3:0))*calm);
+  const stl=Math.max(.07,(.28-lv('c2')*.05)*(perk("Spikers cost less")?.7:1));
   if(!free){run.pat-=pen;run.combo=0;shake=8}
   const lost=run.earn*stl;run.earn-=lost;pop(c.x,c.by,'-'+fmt(lost),'#ff5d6c');splat(c);rm(c);return
  }
  if(!free)run.pat-=3.5;c.hp--;
- if(c.hp>0){pop(c.x,c.by-34,c.t==='boss'?'👑 '+c.hp+' HP':'🛡️ '+c.hp,'#ffc83d');shake=Math.max(shake,3);return}
+ if(c.hp>0){
+  if(c.t==='crystal')run.earn+=1.2*lootM();
+  pop(c.x,c.by-34,c.t==='boss'?'👑 '+c.hp+' HP':'🛡️ '+c.hp,'#ffc83d');shake=Math.max(shake,3);return
+ }
+ if(c.t==='toxic'){
+  const spill=run.earn*.04;run.earn-=spill;
+  if(spill>0)pop(c.x,c.by-24,'☣️ -'+fmt(spill),'#9dff4f');
+ }
+ if(c.t==='frost'){
+  run.pat=Math.min(maxPat(),run.pat+1.2);
+ }
  if(c.t==='splitter'&&c.r>=24){
   const sub=S.depth>=4?'magma':'soft';
   slimes.push(makeSlime(sub,c.x-18,c.y,-130,19,1),makeSlime(sub,c.x+18,c.y,130,19,1));
@@ -240,12 +262,15 @@ function flip(c,free,mult){
  run.combo++;run.best=Math.max(run.best,run.combo);S.bProg.combo=Math.max(S.bProg.combo||0,run.combo);
  if(run.combo===10)run.fever=5+lv('l3')*1.5,pop(W/2,90,'🔥 FEVER! 🔥','#ff9a3d');
  const baseMap={
-  gold:15*(1+lv('p3')*.3),boss:65,crystal:14,void:12,wraith:11,
-  magma:8,toxic:7.5,frost:7,heavy:5.5,splitter:4.5,runner:4
+  gold:15*(1+lv('p3')*.3),boss:65,crystal:15,void:12,wraith:12,
+  magma:8.5,toxic:8,frost:7.5,heavy:5.5,splitter:4.5,runner:4
  };
+ const comboScale=.065*(perk("+8% combo bonus")?1.08:1);
+ const feverMult=run.fever>0?(1.75+lv('l6')*.15):1;
  const base=baseMap[c.t]||(1+Math.random()*2);
- let v=base*lootM()*(1+Math.min(run.combo,30)*.065)*(run.fever>0?1.75:1)*(mult||1),txt='+';
- if(!free&&Math.random()<lv('p2')*.08){v*=2.4+lv('p5')*.5;txt='💥 '}
+ let v=base*lootM()*(1+Math.min(run.combo,30)*comboScale)*feverMult*(mult||1),txt='+';
+ const critChance=lv('p2')*.08+lv('p6')*.05;
+ if(!free&&Math.random()<critChance){v*=2.4+lv('p5')*.5;txt='💥 '}
  run.earn+=v;if(run.combo%5===0)run.pat=Math.min(maxPat(),run.pat+1.8+lv('s2')*1.5);
  pop(c.x,c.by,txt+fmt(v),c.t==='gold'?'#ffd75e':c.t==='boss'?'#ff66c4':'#7dffbb');
  for(let i=0;i<(c.t==='gold'||c.t==='boss'||c.t==='crystal'?14:7);i++)coins.push({x:c.x,y:c.by,vx:(Math.random()-.5)*400,vy:-Math.random()*300,t:0});
@@ -255,7 +280,12 @@ function splat(c){for(let i=0;i<12;i++)drops.push({x:c.x,y:c.by,vx:(Math.random(
 const rm=c=>{const i=slimes.indexOf(c);if(i>=0)slimes.splice(i,1)},pop=(x,y,t,c)=>pops.push({x,y,t,c,l:1});
 function hit(x,y){if(!run)return;let t=null;
  for(let i=slimes.length-1;i>=0;i--){const c=slimes[i];if(Math.hypot(c.x-x,c.by-y)<=c.r+reach()){t=c;break}}
- if(!t){run.pat-=2.8;run.combo=0;pop(x,y,'miss','#a99fbd');return}flip(t,false)}
+ if(!t){
+  const missPen=2.8*(1-.1*lv('s6'))*(perk("Miss penalty -15%")?.85:1);
+  run.pat-=missPen;run.combo=0;pop(x,y,'miss','#a99fbd');return
+ }
+ flip(t,false)
+}
 const ptr=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*W/r.width;mouse.y=(e.clientY-r.top)*H/r.height};
 cv.addEventListener('pointerdown',e=>{ptr(e);hit(mouse.x,mouse.y)});cv.addEventListener('pointermove',ptr);
 $('storm').onclick=storm;addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();storm()}});
@@ -268,21 +298,24 @@ function loop(now){
  if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;
  const ward=Math.max(.25,1-.12*lv('t6'));
  const dayPress=1+Math.min(1.2,(S.day-1)*.03);
- run.pat-=dt*2.0*(1-.05*lv('s5'))*(1+.08*(S.depth-1))*dayPress;
+ const magmaCount=slimes.filter(c=>c.t==='magma').length;
+ run.pat-=dt*(2.0+magmaCount*0.55*ward)*(1-.05*lv('s5'))*(1+.08*(S.depth-1))*dayPress;
  run.sp-=dt;if(run.wave&&run.wave.left>0)run.wave.left-=dt;run.fever=Math.max(0,run.fever-dt);run.sCD=Math.max(0,run.sCD-dt);
  if(run.sp<=0){spawn();run.sp=Math.max(.24,.95-lv('c1')*.08-lv('c4')*.05)*(.8+Math.random()*.4)*(run.fever>0?.65:1)*(run.wave&&run.wave.left>0?.38:1)}
  if(lv('t2')&&(run.bat-=dt)<=0){run.bat=Math.max(1.5,5.0-lv('t2')*.35);helper('bat')}
  slimes.forEach(c=>{
-  if(c.t==='void'||c.t==='wraith')c.x+=c.vx*dt+Math.sin(c.ph*4.5)*80*dt;
+  c.pulse+=dt;
+  if(c.t==='void'||c.t==='wraith')c.x+=c.vx*dt+Math.sin(c.ph*4.5)*85*dt;
   else c.x+=c.vx*dt;
-  c.ph+=dt*(c.t==='wraith'?3.5:c.t==='void'?3.0:2);
-  c.by=c.y-Math.abs(Math.sin(c.ph*1.5))*(c.t==='boss'?24:42);
+  const cad=c.t==='frost'?1.15:c.t==='wraith'?3.5:c.t==='void'?3.0:2;
+  c.ph+=dt*cad;
+  c.by=c.y-Math.abs(Math.sin(c.ph*1.5))*(c.t==='boss'?24:c.t==='frost'?28:42);
   c.fl=Math.max(0,c.fl-dt)
  });
  slimes=slimes.filter(c=>{
   if(c.x<-90||c.x>W+90){
    if(c.t==='void'||c.t==='magma'||c.t==='toxic'||c.t==='wraith'){
-    const baseLoss=c.t==='wraith'?8.5:7;
+    const baseLoss=c.t==='wraith'?9:c.t==='toxic'?7.5:7;
     run.pat-=Math.max(2,baseLoss*ward);
    }
    return false;
@@ -305,7 +338,7 @@ function slime(c){
  const [a,b]=PAL[c.t],s=c.r*(1+c.fl*.5),ph=Math.abs(Math.sin(c.ph*1.5)),sq=1+(.18*(1-ph))-.1*ph,w=s*sq,h=s*.95/sq,gy=c.y+s*.5;
  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(c.x,gy,s*(1-ph*.3),s*.2,0,0,7);ctx.fill();
  ctx.save();ctx.translate(c.x,c.by+s*.45);
- if(c.t==='wraith')ctx.globalAlpha=.78;
+ if(c.t==='wraith')ctx.globalAlpha=.42+.45*Math.abs(Math.sin(c.pulse*5));
  if(c.t==='gold'||c.t==='boss'||c.t==='crystal'){ctx.shadowColor=c.t==='boss'?'#ff66c4':c.t==='crystal'?'#7ef9ff':'#ffd75e';ctx.shadowBlur=22}
  if(c.t==='spike'){ctx.fillStyle=b;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*w*.28-7,-h*(.9-Math.abs(i)*.14));ctx.lineTo(i*w*.28,-h*(1.35-Math.abs(i)*.2));ctx.lineTo(i*w*.28+7,-h*(.9-Math.abs(i)*.14));ctx.fill()}}
  const g=ctx.createLinearGradient(0,-h*1.2,0,h*.2);g.addColorStop(0,a);g.addColorStop(1,b);
@@ -340,29 +373,75 @@ function draw(){
  const v=ctx.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,W*.65);v.addColorStop(0,'#0000');v.addColorStop(1,'#000a');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.restore()
 }
 function end(){
- const t=run.earn*tax(),net=run.earn-t;S.cash+=net;S.total+=net;S.life=(S.life||0)+net;S.runs++;S.day++;
+ const skimRate=Math.min(.85,billSkim()+rentSkim());
+ const t=run.earn*skimRate,net=run.earn-t;
+ S.cash+=net;S.total+=net;S.life=(S.life||0)+net;S.runs++;S.day++;
  const dayEarn=net+S.pass;S.pass=0;S.ema=S.ema?S.ema*.5+dayEarn*.5:dayEarn;
  S.bills.forEach(b=>{if(!b.paid&&vis().includes(b))b.a=Math.ceil(b.a*1.14)});
- const info={e:run.earn,t,net,best:run.best,rent:rentCheck()};run=null;slimes=[];$('storm').style.display='none';$('pat').style.width='0';save();draw();submitScore();shop(info);cloudPush();if(deferredSync){deferredSync=false;syncNow()}
+ const dueNow=rentDueCheck();
+ const info={e:run.earn,t,net,best:run.best,dueNow};
+ run=null;slimes=[];$('storm').style.display='none';$('pat').style.width='0';
+ save();draw();submitScore();shop(info);cloudPush();if(deferredSync){deferredSync=false;syncNow()}
 }
 
-// ---------- days & rent ----------
-function rentCheck(){if(S.day<S.nextRent)return null;
- if(S.cash>=S.rent){const amt=S.rent;S.cash-=amt;S.rentN++;S.spun=false;S.strikes=Math.max(0,S.strikes-1);S.rent=Math.ceil(Math.max(85,S.ema*6*Math.min(1,.6+.04*S.rentN)*(1-.05*lv('c5'))));S.nextRent=S.day+5;return{ok:1,amt}}
- S.strikes++;const amt=S.rent;S.rent=Math.ceil(S.rent*1.32);S.nextRent=S.day+1;return{ok:0,amt}}
-function rentMsg(r){if(!r)return'';return r.ok?`<div class="paid">🏠 Rent paid: ${fmt(r.amt)}. Next rent ${fmt(S.rent)} in 5 days.</div>`:`<div class="late">⚠️ Couldn’t cover rent (${fmt(r.amt)})! Late fee added, now ${fmt(S.rent)} due tomorrow. Strike ${S.strikes}/3.</div>`}
-function updateDay(){const d=S.nextRent-S.day,bad=d<=1&&S.cash<S.rent;$('dayline').innerHTML=`<span>📅 Day ${S.day} · ${FLOORS[S.depth-1]}</span><span class="${bad?'warn':''}">🏠 Rent ${fmt(S.rent)} due ${d<=0?'today':'in '+d+' day'+(d>1?'s':'')} (you have ${fmt(S.cash)})</span><span>${'❤️'.repeat(3-S.strikes)}${'🖤'.repeat(S.strikes)}</span>`}
+// ---------- rent: pay now or leave, ongoing skim, pay anytime ----------
+function rentDueCheck(){
+ if(S.day<S.nextRent)return false;
+ if((S.rentDue||0)>0){
+  S.strikes++;
+  S.rentDue=Math.ceil((S.rentDue+S.rent)*1.2);
+ }else{
+  S.rentDue=S.rent;
+ }
+ S.rent=Math.ceil(Math.max(85,S.ema*5.8*Math.min(1,.6+.04*S.rentN)*(1-.05*lv('c5'))));
+ S.nextRent=S.day+5;
+ return true;
+}
+function payRentNow(){
+ if((S.rentDue||0)<=0||S.cash<=0)return;
+ const payAmt=Math.min(S.cash,S.rentDue);
+ S.cash-=payAmt;
+ S.rentDue=Math.max(0,S.rentDue-payAmt);
+ if(S.rentDue===0){
+  S.rentN++;S.spun=false;S.strikes=Math.max(0,S.strikes-1);
+  toast('🏠 Remaining rent paid off!');
+ }else{
+  toast('💵 Paid '+fmt(payAmt)+' toward rent ('+fmt(S.rentDue)+' left).');
+ }
+ save();shop()
+}
+function leaveRentForLater(){
+ S.rentDue=Math.ceil((S.rentDue||0)*1.12);
+ toast('⏳ Left rent unpaid — '+Math.round(rentSkim()*100)+'% of run earnings will be skimmed until cleared.');
+ save();shop()
+}
+function rentBannerHTML(){
+ if((S.rentDue||0)<=0)return '';
+ const pct=Math.round(rentSkim()*100);
+ return `<div class="rentbox">
+  <div class="late">⚠️ Unpaid Rent Balance: <b>${fmt(S.rentDue)}</b> — skimming <b>${pct}%</b> of every run’s earnings until paid off!</div>
+  <div class="rentbtns">
+   <button class="okbtn" ${S.cash<=0?'disabled':''} onclick="payRentNow()">Pay ${S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash)+' toward rent'}</button>
+   <button class="warnbtn" onclick="leaveRentForLater()">Leave for later (+12% fee)</button>
+  </div>
+ </div>`
+}
+function updateDay(){
+ const d=S.nextRent-S.day,bad=(S.rentDue||0)>0||(d<=1&&S.cash<S.rent);
+ const dueText=(S.rentDue||0)>0?`OWING ${fmt(S.rentDue)}`:`Rent ${fmt(S.rent)} due ${d<=0?'today':'in '+d+'d'}`;
+ $('dayline').innerHTML=`<span>📅 Day ${S.day} · ${FLOORS[S.depth-1]}</span><span class="${bad?'warn':''}">🏠 ${dueText} (Cash ${fmt(S.cash)})</span><span>${'❤️'.repeat(3-S.strikes)}${'🖤'.repeat(S.strikes)}</span>`
+}
 
 // ---------- shop, bounties & skill tree ----------
 const cost=n=>{const l=lv(n[0]);return Math.ceil(n[4]*Math.pow(1.88+Math.max(0,l-2)*.08,l))};
 const huC=i=>Math.ceil(HUS[i][1]*Math.pow(1.34,huN(i)));
-const pos=id=>{const n=NODES.find(n=>n[0]===id);return id==='root'?[410,Y[0]]:[X[n[5]],Y[n[6]]]};
+const pos=id=>{const n=NODES.find(n=>n[0]===id);return id==='root'?[440,Y[0]]:[X[n[5]],Y[n[6]]]};
 function treeHTML(){
  let L='';
- NODES.forEach(n=>{const a=pos(n[7]),b=pos(n[0]),on=n[7]==='root'||lv(n[7])>0;L+=`<line x1="${a[0]}" y1="${a[1]+37}" x2="${b[0]}" y2="${b[1]-37}" stroke="${on?'#7c5cff':'#444'}" stroke-width="${on?4:2}"/>`});
- let h=`<div id="treewrap"><div id="tree"><svg width="820" height="640">${L}</svg><div class="node root" style="left:${340}px;top:${Y[0]-37}px;width:140px">👆 You<br><small>Spend cash to grow</small></div>`;
+ NODES.forEach(n=>{const a=pos(n[7]),b=pos(n[0]),on=n[7]==='root'||lv(n[7])>0;L+=`<line x1="${a[0]}" y1="${a[1]+38}" x2="${b[0]}" y2="${b[1]-38}" stroke="${on?'#7c5cff':'#444'}" stroke-width="${on?4:2}"/>`});
+ let h=`<div id="treewrap"><div id="tree"><svg width="880" height="760">${L}</svg><div class="node root" style="left:${370}px;top:${Y[0]-38}px;width:140px">👆 You<br><small>Spend cash to grow</small></div>`;
  NODES.forEach(n=>{const [x,y]=pos(n[0]),l=lv(n[0]),locked=n[7]!=='root'&&!lv(n[7]),max=l>=n[3],c=cost(n);
-  h+=`<div class="node ${locked?'locked':max?'maxed':S.cash<c?'cant':'lit'}" ${locked||max?'':`data-c="${c}"`} style="left:${x-71}px;top:${y-37}px" onclick="buy('${n[0]}')"><b>${n[1]}</b>${l}/${n[3]}<small>${n[2]}</small>${max?'':`<em>${fmt(c)}</em>`}</div>`});
+  h+=`<div class="node ${locked?'locked':max?'maxed':S.cash<c?'cant':'lit'}" ${locked||max?'':`data-c="${c}"`} style="left:${x-73}px;top:${y-38}px" onclick="buy('${n[0]}')"><b>${n[1]}</b>${l}/${n[3]}<small>${n[2]}</small>${max?'':`<em>${fmt(c)}</em>`}</div>`});
  return h+'</div></div>'
 }
 function claimBounty(id){
@@ -372,7 +451,8 @@ function claimBounty(id){
 }
 function shop(info){
  updateDay();$('cash').textContent=fmt(S.cash);$('combo').textContent='';let h='';
- if(info)h+=`<div><b>Run ${S.runs} over.</b> Earned ${fmt(info.e)}${info.t>0?`, <span class="late">collector took ${fmt(info.t)}</span>`:''}. Best combo ${info.best}. Kept <b>${fmt(info.net)}</b>.</div>${rentMsg(info.rent)}`;
+ if(info)h+=`<div><b>Run ${S.runs} over.</b> Earned ${fmt(info.e)}${info.t>0?`, <span class="late">lost ${fmt(info.t)} to rent/bills</span>`:''}. Best combo ${info.best}. Kept <b>${fmt(info.net)}</b>.</div>`;
+ h+=rentBannerHTML();
  if(S.strikes>=3){h+=`<h2 class="late">🏚️ Evicted on day ${S.day}!</h2><div>Three missed rents and the landlord changed the locks.</div><button class="go" onclick="reset(0)">Start over (keep Rep)</button>`}
  else{
   h+=`<div class="tabs">${['📬 Bills','🌳 Skill Tree','💼 Hustles','🎯 Bounties','🏆 Leaderboard','🎰 Wheel','⛏️ Depths','✨ Ascend'].map((n,i)=>`<button class="${tab===i?'on':''}" onclick="tab=${i};shop()">${n}</button>`).join('')}</div>`;
@@ -389,11 +469,15 @@ function shop(info){
   else if(tab===1)h+=treeHTML();
   else{
    h+='<div class="grid">';
-   if(tab===0)vis().forEach(b=>{const i=S.bills.indexOf(b);h+=`<div class="card"><div><b class="${b.paid?'paid':''}">${b.n}</b> ${b.paid?'✔':fmt(b.a)}<small>Perk: ${b.perk}</small></div>${b.paid?'':`<button data-c="${b.a}" ${S.cash<b.a?'disabled':''} onclick="pay(${i})">Pay</button>`}</div>`});
+   if(tab===0){
+    h+=`<div class="card" style="grid-column:1/-1"><div><b>🏠 Rent Balance</b><small>${(S.rentDue||0)>0?`Remaining due: <b>${fmt(S.rentDue)}</b> (${Math.round(rentSkim()*100)}% run skim)`:`Next rent ${fmt(S.rent)} on Day ${S.nextRent}`}</small></div>${(S.rentDue||0)>0?`<button class="okbtn" ${S.cash<=0?'disabled':''} onclick="payRentNow()">Pay ${S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash)}</button>`:'<span class="paid">Clear</span>'}</div>`;
+    vis().forEach(b=>{const i=S.bills.indexOf(b);h+=`<div class="card"><div><b class="${b.paid?'paid':''}">${b.n}</b> ${b.paid?'✔':fmt(b.a)}<small>Perk: ${b.perk}</small></div>${b.paid?'':`<button data-c="${b.a}" ${S.cash<b.a?'disabled':''} onclick="pay(${i})">Pay</button>`}</div>`})
+   }
    if(tab===2)HUS.forEach((u,i)=>h+=`<div class="card"><div><b>${u[0]}</b> x${huN(i)}<small>+${fmt(u[2])}/s each, only during runs</small></div><button data-c="${huC(i)}" ${S.cash<huC(i)?'disabled':''} onclick="buyH(${i})">${fmt(huC(i))}</button></div>`);
    h+='</div>'
   }
-  h+=`<div id="note">Hustle income: <b>${fmt(income())}/s</b>, earned only while in the cave. ${unpaid().length?`Unpaid bills: collector skims ${Math.round(tax()*100)}% of run earnings and bills grow 14% per run.`:'No overdue bills.'}</div><button class="go" onclick="start()">▶ Enter the cave</button>`
+  const totSkim=Math.round(Math.min(.85,billSkim()+rentSkim())*100);
+  h+=`<div id="note">Hustle income: <b>${fmt(income())}/s</b> (during runs). ${totSkim>0?`Current run skim: <b>${totSkim}%</b>${(S.rentDue||0)>0?' (includes unpaid rent)':''}.`:'No run skim active.'}</div><button class="go" onclick="start()">▶ Enter the cave</button>`
  }
  const sx=$('treewrap')?$('treewrap').scrollLeft:0;$('shop').innerHTML=h;$('shop').style.display='block';if($('treewrap'))$('treewrap').scrollLeft=sx;if(tab===4)loadBoard();if(tab===5)drawWheel()
 }
