@@ -58,10 +58,10 @@ button.ghost{background:#fff2}
 .rentbtns{display:flex;gap:8px;flex-wrap:wrap}
 </style></head><body>
 <div id="wrap">
-<div id="top"><h1>🟢 Slime Squash: Rent Is Due</h1><div id="acct"></div></div>
-<div id="hud"><span id="cash">$0</span><div class="bar"><div id="pat"></div></div><span id="combo"></span><button id="storm">⚡ Storm</button></div>
+<div id="top"><h1>Slime Squash: Rent Is Due</h1><div id="acct"></div></div>
+<div id="hud"><span id="cash">$0</span><div class="bar"><div id="pat"></div></div><span id="combo"></span><button id="storm">Storm</button></div>
 <div id="dayline"></div><canvas id="c" width="860" height="440"></canvas>
-<div id="note">Poke slimes before they hop away. Combo 10 triggers 🔥 FEVER. Deeper floors bring distinct slime mechanics!</div>
+<div id="note">Poke slimes before they hop away. Combo 10 triggers FEVER. Deeper floors bring distinct slime mechanics.</div>
 <div id="shop"></div>
 </div>
 <div id="modal"></div><div id="toast"></div>
@@ -75,9 +75,9 @@ const BILLS=[
  ["Castle",3800000,"+55% loot"],["Private Jet",9500000,"Storm cooldown -15%"]
 ];
 const HUS=[
- ["🍋 Lemonade Stand",100,0.35],["🐕 Dog Walking",1100,2.1],["🏪 Pawn Shop",11500,13],
- ["🎰 Tiny Casino",120000,75],["🚚 Food Truck",1.25e6,400],["🏭 Factory",1.3e7,2100],
- ["🚀 Space Mining",1.4e8,11500],["🌌 Slime Empire",1.6e9,75000]
+ ["Lemonade Stand",100,0.35],["Dog Walking",1100,2.1],["Pawn Shop",11500,13],
+ ["Tiny Casino",120000,75],["Food Truck",1.25e6,400],["Factory",1.3e7,2100],
+ ["Space Mining",1.4e8,11500],["Slime Empire",1.6e9,75000]
 ];
 const BOUNTIES=[
  {id:'b1',name:'Splitter Cull',desc:'Squash 24 Splitters',goal:24,type:'split',reward:9000},
@@ -85,22 +85,17 @@ const BOUNTIES=[
  {id:'b3',name:'Void & Wraith Hunter',desc:'Squash 18 Void/Wraith slimes',goal:18,type:'void',reward:240000},
  {id:'b4',name:'Fever Master',desc:'Reach a 30x combo in runs',goal:30,type:'combo',reward:1100000}
 ];
-// skill tree: id,name,desc,max,baseCost,col(0-4),row(1-6),parent
 const X=[82,258,440,622,798],Y=[36,144,252,360,468,576,684];
 const NODES=[
 ["p1","Strong Poke","+20% loot",5,75,0,1,"root"],["p2","Crit Poke","8% chance x2.4 loot",5,200,0,2,"p1"],["p3","Golden Touch","Gold slimes +30% loot",3,550,0,3,"p2"],
 ["p4","Mega Poke","+30% loot",10,7500,0,4,"p3"],["p5","Jackpot Crits","Crits hit +0.5x harder",5,65000,0,5,"p4"],["p6","Apex Striker","+25% loot & +5% crit",5,240000,0,6,"p5"],
-
 ["s1","Herbal Tea","+7 max patience",5,90,1,1,"root"],["s2","Espresso","Combos refund patience",5,220,1,2,"s1"],["s3","Second Wind","Revive once per run",1,950,1,3,"s2"],
 ["s4","Iron Lungs","+9 max patience",10,9500,1,4,"s3"],["s5","Zen Master","Patience drains 5% slower",5,75000,1,5,"s4"],["s6","Calm Focus","Miss & spiker drain -10%",5,260000,1,6,"s5"],
-
 ["c1","Slime Farm","Slimes spawn faster",5,210,2,1,"root"],["c2","Thick Gloves","Spiker penalties shrink",3,320,2,2,"c1"],["c3","Bribe Collector","Rent skim -12% per rank",3,1500,2,3,"c2"],
 ["c4","Hatchery","Even faster spawns",5,12000,2,4,"c3"],["c5","Landlord Buddy","Rent 5% lower & skim -8%",5,90000,2,5,"c4"],["c6","Syndicate Deal","Hustles +15% & rent -6%",5,320000,2,6,"c5"],
-
 ["l1","Lucky Socks","More gold slimes",5,130,3,1,"root"],["l2","Long Reach","Bigger poke radius",5,170,3,2,"l1"],["l3","Fever Lover","Fever lasts longer",3,680,3,3,"l2"],
 ["l4","Golden Goose","+2% gold slimes",5,18000,3,4,"l3"],["l5","Wheel Wizard","Better wheel & waves",5,70000,3,5,"l4"],["l6","Fever Surge","Fever mult +0.15 per rank",5,280000,3,6,"l5"],
-
-["t2","🦇 Bat Buddy","Swoops golds & crystals",5,650,4,1,"root"],["t3","⚡ Slime Storm","Active: summon a swarm",5,1200,4,2,"t2"],["t5","Overcharge","Storm cooldown -2s",5,16000,4,3,"t3"],
+["t2","Bat Buddy","Swoops golds & crystals",5,650,4,1,"root"],["t3","Slime Storm","Active: summon a swarm",5,1200,4,2,"t2"],["t5","Overcharge","Storm cooldown -2s",5,16000,4,3,"t3"],
 ["t6","Hazard Ward","Void/Magma/Toxic -12%",5,24000,4,4,"t5"],["t7","Storm Conduit","Storm spawns +2 slimes",5,105000,4,5,"t6"],["t8","Tempest Core","Storm also damages bosses",5,360000,4,6,"t7"]
 ];
 const fresh=()=>({
@@ -111,22 +106,22 @@ const fresh=()=>({
 });
 const CK='slimesquash';
 function setCk(v){try{document.cookie=CK+'='+encodeURIComponent(v)+';max-age=31536000;path=/;SameSite=Lax'}catch(e){}}
-function getCk(){try{const m=document.cookie.split('; ').find(x=>x.startsWith(CK+'='));return m?decodeURIComponent(m.slice(CK.length+1)):null}catch(e){return null}}
-const pack=()=>JSON.stringify({...S,bills:S.bills.map(b=>[b.paid?1:0,b.a])});
+function getCk(){try{const m=document.cookie.split('; ').find(x=>x.indexOf(CK+'=')===0);return m?decodeURIComponent(m.slice(CK.length+1)):null}catch(e){return null}}
+const pack=()=>JSON.stringify(Object.assign({},S,{bills:S.bills.map(b=>[b.paid?1:0,b.a])}));
 function parseState(raw){try{const l=raw&&JSON.parse(raw);if(!l||!l.sk)return null;const f=fresh(),fb=f.bills,st=Object.assign(f,l);
  st.rentDue=Number(l.rentDue)||0;
  st.bProg=Object.assign(f.bProg,l.bProg||{});st.bClaimed=Array.isArray(l.bClaimed)?l.bClaimed:[];
- st.bills=fb.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?{...b,paid:!!x[0],a:x[1]||b.a}:(x?{...b,paid:!!x.paid,a:x.a||b.a}:b)});return st}catch(e){return null}}
+ st.bills=fb.map((b,i)=>{const x=l.bills&&l.bills[i];return Array.isArray(x)?Object.assign({},b,{paid:!!x[0],a:x[1]||b.a}):(x?Object.assign({},b,{paid:!!x.paid,a:x.a||b.a}):b)});return st}catch(e){return null}}
 let S=parseState(getCk()||(()=>{try{return localStorage.getItem(CK)}catch(e){return null}})())||fresh();
 const save=()=>{if(window.__out)return;const p=pack();setCk(p);try{localStorage.setItem(CK,p)}catch(e){}};
-function gc(k){try{const m=document.cookie.split('; ').find(x=>x.startsWith(k+'='));return m?decodeURIComponent(m.slice(k.length+1)):null}catch(e){return null}}
+function gc(k){try{const m=document.cookie.split('; ').find(x=>x.indexOf(k+'=')===0);return m?decodeURIComponent(m.slice(k.length+1)):null}catch(e){return null}}
 let ME;try{ME=JSON.parse(gc('ss_me')||localStorage.getItem('ss_me'))}catch(e){}
-const legacyPid=ME&&/^[a-z0-9]{8,40}$/.test(ME.pid||'')?ME.pid:'';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const legacyPid=ME&&ME.pid&&ME.pid.length>=8&&ME.pid.length<=40?ME.pid:'';
+const esc=s=>String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,''');
 const lv=id=>S.sk[id]||0;
 const fmt=n=>'$'+(n<100?n.toFixed(n<10?1:0):n<1e6?Math.floor(n).toLocaleString():(()=>{const u=['K','M','B','T','Qa','Qi'];let i=-1;while(n>=1000&&i<5){n/=1000;i++}return n.toFixed(2)+u[i]})());
 const perk=p=>S.bills.some(b=>b.paid&&b.perk===p);
-const vis=()=>S.bills.filter((b,i)=>i<=Math.floor(S.runs/2)+2),unpaidBills=()=>vis().filter(b=>!b.paid);
+const vis=()=>S.bills.filter((_,i)=>i<=Math.floor(S.runs/2)+2),unpaidBills=()=>vis().filter(b=>!b.paid);
 const billSkim=()=>Math.min(.45,unpaidBills().length*.05)*(1-.15*lv('c3'));
 const rentSkim=()=>{
  if((S.rentDue||0)<=0)return 0;
@@ -150,7 +145,6 @@ const income=()=>HUS.reduce((a,u,i)=>a+huN(i)*u[2],0)*(1+S.rep*.16)*(1+lv('c6')*
 const stormCD=()=>Math.max(5,(34-lv('t3')*3-lv('t5')*2)*(perk("Storm cooldown -15%")?.85:1));
 let run=null,slimes=[],pops=[],coins=[],drops=[],fx=[],mouse={x:-99,y:-99},shake=0,last=0,tab=0;
 
-// ---------- cave background ----------
 const bg=document.createElement('canvas');bg.width=W;bg.height=H;
 (function(){const g=bg.getContext('2d');
 let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#150c28');gr.addColorStop(.7,'#2a1a4a');gr.addColorStop(1,'#1a1030');g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -163,10 +157,9 @@ g.fillStyle='#ffffff15';g.fillRect(0,H*.7,W,3);
 for(let i=0;i<40;i++){g.fillStyle='#ffd75e';g.beginPath();g.ellipse(30+i*6%110,H-14-(i%4)*6,7,3,0,0,7);g.fill()}
 })();
 
-// ---------- floor rosters & unique slime behaviors ----------
 const FLOORS=[
  'Slime Cave','Mushroom Grotto','Crystal Vault','Magma Pit','Frozen Depths',
- 'Toxic Swamp','Haunted Mines','Void Rift','Dragon’s Hoard','Slime Throne'
+ 'Toxic Swamp','Haunted Mines','Void Rift','Dragon Hoard','Slime Throne'
 ];
 const FLOOR_ROSTER={
  1:[['soft',44],['runner',20],['heavy',16],['spike',20]],
@@ -201,20 +194,20 @@ function makeSlime(t,x,y,vx,rOverride,hpOverride){
 }
 function start(){
  updateDay();$('shop').style.display='none';
- $('note').textContent=`Floor ${S.depth} (${FLOORS[S.depth-1]}): Magma burns patience, Frost hops slow & tough, Toxic skims on hit/escape, Wraith phases!`;
+ $('note').textContent='Floor '+S.depth+' ('+FLOORS[S.depth-1]+'): Magma burns patience, Frost hops slow & tough, Toxic skims on hit/escape, Wraith phases.';
  const isBossRun=S.day%4===0||S.depth>=5;
  run={pat:maxPat(),earn:0,combo:0,best:0,sp:0,fever:0,bat:3.4,sCD:0,used:false,bossSpawned:false,isBossRun,
   wave:S.wave?{t:S.wave,left:12+lv('l5')*2}:null};
  slimes=[];pops=[];drops=[];coins=[];fx=[];last=performance.now();
- if(run.wave){S.wave='';save();pop(W/2,110,'🎰 '+WN[run.wave.t]+' WAVE!','#ffd75e');shake=8}
- if(isBossRun){setTimeout(()=>{if(run&&!run.bossSpawned){run.bossSpawned=true;const d=Math.random()<.5?1:-1;slimes.push(makeSlime('boss',d>0?-65:W+65,H*.78,d*(72+S.depth*4)));pop(W/2,95,'👑 FLOOR BOSS ARRIVED!','#ff66c4');shake=10}},2200)}
+ if(run.wave){S.wave='';save();pop(W/2,110,WN[run.wave.t]+' WAVE!','#ffd75e');shake=8}
+ if(isBossRun){setTimeout(()=>{if(run&&!run.bossSpawned){run.bossSpawned=true;const d=Math.random()<.5?1:-1;slimes.push(makeSlime('boss',d>0?-65:W+65,H*.78,d*(72+S.depth*4)));pop(W/2,95,'FLOOR BOSS ARRIVED!','#ff66c4');shake=10}},2200)}
  $('storm').style.display=lv('t3')?'inline-block':'none';requestAnimationFrame(loop)
 }
 function pickFloorType(){
  const roster=FLOOR_ROSTER[S.depth]||FLOOR_ROSTER[1];
  const tot=roster.reduce((a,x)=>a+x[1],0);
  let r=Math.random()*tot;
- for(const [t,w] of roster){if(r<w)return t;r-=w;}
+ for(let i=0;i<roster.length;i++){if(r<roster[i][1])return roster[i][0];r-=roster[i][1];}
  return 'soft';
 }
 function spawn(){
@@ -229,7 +222,7 @@ function storm(){
  if(!run||!lv('t3')||run.sCD>0)return;run.sCD=stormCD();shake=10;
  const n=6+lv('t3')*2+lv('t7')*2;
  for(let i=0;i<n;i++){spawn();const c=slimes[slimes.length-1];if(c.t==='spike')c.t='soft';c.x=Math.random()*W;c.vx*=.45}
- if(lv('t8')){slimes.filter(c=>c.t==='boss').forEach(b=>{b.hp=Math.max(1,b.hp-(1+Math.floor(lv('t8')/2)));pop(b.x,b.by-45,'⚡ Tempest!','#5de0a0')})}
+ if(lv('t8')){slimes.filter(c=>c.t==='boss').forEach(b=>{b.hp=Math.max(1,b.hp-(1+Math.floor(lv('t8')/2)));pop(b.x,b.by-45,'Tempest!','#5de0a0')})}
 }
 function flip(c,free,mult){
  c.fl=.25;
@@ -243,11 +236,11 @@ function flip(c,free,mult){
  if(!free)run.pat-=3.5;c.hp--;
  if(c.hp>0){
   if(c.t==='crystal')run.earn+=1.2*lootM();
-  pop(c.x,c.by-34,c.t==='boss'?'👑 '+c.hp+' HP':'🛡️ '+c.hp,'#ffc83d');shake=Math.max(shake,3);return
+  pop(c.x,c.by-34,(c.t==='boss'?'BOSS ':'')+c.hp+' HP','#ffc83d');shake=Math.max(shake,3);return
  }
  if(c.t==='toxic'){
   const spill=run.earn*.04;run.earn-=spill;
-  if(spill>0)pop(c.x,c.by-24,'☣️ -'+fmt(spill),'#9dff4f');
+  if(spill>0)pop(c.x,c.by-24,'-'+fmt(spill),'#9dff4f');
  }
  if(c.t==='frost'){
   run.pat=Math.min(maxPat(),run.pat+1.2);
@@ -260,7 +253,7 @@ function flip(c,free,mult){
  if(c.t==='heavy'||c.t==='frost'||c.t==='boss')S.bProg.heavy=(S.bProg.heavy||0)+1;
  if(c.t==='void'||c.t==='wraith')S.bProg.void=(S.bProg.void||0)+1;
  run.combo++;run.best=Math.max(run.best,run.combo);S.bProg.combo=Math.max(S.bProg.combo||0,run.combo);
- if(run.combo===10)run.fever=5+lv('l3')*1.5,pop(W/2,90,'🔥 FEVER! 🔥','#ff9a3d');
+ if(run.combo===10)run.fever=5+lv('l3')*1.5,pop(W/2,90,'FEVER!','#ff9a3d');
  const baseMap={
   gold:15*(1+lv('p3')*.3),boss:65,crystal:15,void:12,wraith:12,
   magma:8.5,toxic:8,frost:7.5,heavy:5.5,splitter:4.5,runner:4
@@ -270,7 +263,7 @@ function flip(c,free,mult){
  const base=baseMap[c.t]||(1+Math.random()*2);
  let v=base*lootM()*(1+Math.min(run.combo,30)*comboScale)*feverMult*(mult||1),txt='+';
  const critChance=lv('p2')*.08+lv('p6')*.05;
- if(!free&&Math.random()<critChance){v*=2.4+lv('p5')*.5;txt='💥 '}
+ if(!free&&Math.random()<critChance){v*=2.4+lv('p5')*.5;txt='CRIT +'}
  run.earn+=v;if(run.combo%5===0)run.pat=Math.min(maxPat(),run.pat+1.8+lv('s2')*1.5);
  pop(c.x,c.by,txt+fmt(v),c.t==='gold'?'#ffd75e':c.t==='boss'?'#ff66c4':'#7dffbb');
  for(let i=0;i<(c.t==='gold'||c.t==='boss'||c.t==='crystal'?14:7);i++)coins.push({x:c.x,y:c.by,vx:(Math.random()-.5)*400,vy:-Math.random()*300,t:0});
@@ -326,12 +319,12 @@ function loop(now){
  drops.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt});drops=drops.filter(p=>p.l>0);
  coins.forEach(p=>{p.t+=dt;if(p.t<.3){p.x+=p.vx*dt;p.y+=p.vy*dt}else{const dx=60-p.x,dy=16-p.y,d=Math.hypot(dx,dy),s=(500+p.t*900)*dt;p.x+=dx/d*s;p.y+=dy/d*s;if(d<16)p.dead=1}});coins=coins.filter(p=>!p.dead);
  shake*=Math.pow(.02,dt);
- if(run.pat<=0&&lv('s3')&&!run.used){run.used=true;run.pat=maxPat()*.25;pop(W/2,130,'💚 Second Wind!','#7dffbb')}
+ if(run.pat<=0&&lv('s3')&&!run.used){run.used=true;run.pat=maxPat()*.25;pop(W/2,130,'Second Wind!','#7dffbb')}
  draw();
  const pc=Math.max(0,run.pat)/maxPat();$('pat').style.width=pc*100+'%';
  $('cash').textContent=fmt(S.cash)+' (+'+fmt(run.earn)+')';
- $('combo').textContent=run.fever>0?'🔥 x'+run.combo:run.combo>1?'x'+run.combo:'';
- $('storm').disabled=run.sCD>0;$('storm').textContent=run.sCD>0?'⚡ '+run.sCD.toFixed(0)+'s':'⚡ Storm [Space]';
+ $('combo').textContent=run.fever>0?'FEVER x'+run.combo:run.combo>1?'x'+run.combo:'';
+ $('storm').disabled=run.sCD>0;$('storm').textContent=run.sCD>0?'Storm '+run.sCD.toFixed(0)+'s':'Storm [Space]';
  if(run.pat<=0)return end();requestAnimationFrame(loop)
 }
 function slime(c){
@@ -354,8 +347,8 @@ function slime(c){
   ctx.beginPath();ctx.moveTo(-w*.8,-h*.85);ctx.quadraticCurveTo(0,-h*1.75,w*.8,-h*.85);ctx.lineTo(w*.8,-h*.7);ctx.lineTo(-w*.8,-h*.7);ctx.fill();ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('x'+c.hp,0,h*.1)
  }
- const badge={gold:'💰',boss:'👑',splitter:'✂️',void:'🌀',crystal:'💎',magma:'🔥',frost:'❄️',toxic:'☣️',wraith:'👻'}[c.t];
- if(badge){ctx.font=c.t==='boss'?'20px serif':'14px serif';ctx.textAlign='center';ctx.fillText(badge,0,c.t==='boss'?-h*1.15:-h*.9)}
+ const tag={gold:'$',boss:'BOSS',splitter:'SPLT',void:'VOID',crystal:'CRYS',magma:'MAG',frost:'FRST',toxic:'TOX',wraith:'WRTH'}[c.t];
+ if(tag){ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(tag,0,-h*1.05)}
  if(c.t==='runner'||c.t==='wraith'){ctx.strokeStyle='#fff8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(-c.dir*(w+8),-h*.6+i*9);ctx.lineTo(-c.dir*(w+28),-h*.6+i*9)}ctx.stroke()}
  ctx.restore()
 }
@@ -364,7 +357,7 @@ function draw(){
  ctx.drawImage(bg,0,0);if(S.depth>1){ctx.fillStyle='hsla('+(S.depth*47%360)+',80%,50%,.18)';ctx.fillRect(0,0,W,H)}
  if(run&&run.fever>0){ctx.fillStyle='rgba(255,110,40,'+(.12+Math.sin(performance.now()/120)*.05)+')';ctx.fillRect(0,0,W,H)}
  [...slimes].sort((a,b)=>a.y-b.y).forEach(slime);
- fx.forEach(f=>{ctx.globalAlpha=f.l*2;ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('🦇',f.x,f.y+(.5-f.l)*30);ctx.globalAlpha=1});
+ fx.forEach(f=>{ctx.globalAlpha=f.l*2;ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd75e';ctx.fillText('BAT!',f.x,f.y+(.5-f.l)*30);ctx.globalAlpha=1});
  drops.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l*1.4);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()});ctx.globalAlpha=1;
  coins.forEach(p=>{ctx.fillStyle='#ffd24a';ctx.strokeStyle='#b07a00';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y,6,Math.abs(Math.cos(p.t*14))*6+1,0,0,7);ctx.fill();ctx.stroke()});
  ctx.textAlign='center';ctx.font='bold 20px sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#000a';
@@ -377,18 +370,16 @@ function end(){
  const t=run.earn*skimRate,net=run.earn-t;
  S.cash+=net;S.total+=net;S.life=(S.life||0)+net;S.runs++;S.day++;
  const dayEarn=net+S.pass;S.pass=0;S.ema=S.ema?S.ema*.5+dayEarn*.5:dayEarn;
- S.bills.forEach(b=>{if(!b.paid&&vis().includes(b))b.a=Math.ceil(b.a*1.12)});
+ S.bills.forEach(b=>{if(!b.paid&&vis().indexOf(b)>=0)b.a=Math.ceil(b.a*1.12)});
  const dueNow=rentDueCheck();
  const info={e:run.earn,t,net,best:run.best,dueNow};
  run=null;slimes=[];$('storm').style.display='none';$('pat').style.width='0';
  save();draw();submitScore();shop(info);cloudPush();if(deferredSync){deferredSync=false;syncNow()}
 }
 
-// ---------- rent: delay next rent while overdue, earn first, pay anytime ----------
 function rentDueCheck(){
  if(S.day<S.nextRent)return false;
  if((S.rentDue||0)>0){
-  // Next rent is delayed until the current overdue rent is paid off
   S.nextRent=S.day+5;
   return true;
  }
@@ -405,65 +396,65 @@ function payRentNow(){
  if(S.rentDue===0){
   S.rentN++;S.spun=false;S.strikes=Math.max(0,S.strikes-1);
   S.nextRent=S.day+5;
-  toast('🏠 Rent paid off! Next rent cycle starts in 5 days.');
+  toast('Rent paid off! Next rent cycle starts in 5 days.');
  }else{
-  toast('💵 Paid '+fmt(payAmt)+' toward rent ('+fmt(S.rentDue)+' remaining).');
+  toast('Paid '+fmt(payAmt)+' toward rent ('+fmt(S.rentDue)+' remaining).');
  }
  save();shop()
 }
 function leaveRentForLater(){
  S.nextRent=S.day+5;
- toast('⏳ Left rent for later — no new rent until this balance is paid. You can earn income first and pay anytime.');
+ toast('Left rent for later — no new rent until this balance is paid. Earn income first and pay anytime.');
  save();shop()
 }
 function rentBannerHTML(){
  if((S.rentDue||0)<=0)return '';
  const pct=Math.round(rentSkim()*100);
- return `<div class="rentbox">
-  <div class="late">⚠️ Unpaid Rent: <b>${fmt(S.rentDue)}</b> (next rent delayed until cleared) — skimming <b>${pct}%</b> per run until paid off.</div>
-  <div class="rentbtns">
-   <button class="okbtn" ${S.cash<=0?'disabled':''} onclick="payRentNow()">Pay ${S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash)+' toward rent'}</button>
-   <button class="warnbtn" onclick="leaveRentForLater()">Leave for later (earn first)</button>
-  </div>
- </div>`
+ return '<div class="rentbox">'
+  +'<div class="late">Unpaid Rent: <b>'+fmt(S.rentDue)+'</b> (next rent delayed until cleared) — skimming <b>'+pct+'%</b> per run until paid off.</div>'
+  +'<div class="rentbtns">'
+  +'<button class="okbtn" '+(S.cash<=0?'disabled':'')+' onclick="payRentNow()">Pay '+(S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash)+' toward rent')+'</button>'
+  +'<button class="warnbtn" onclick="leaveRentForLater()">Leave for later (earn first)</button>'
+  +'</div></div>'
 }
 function updateDay(){
  const d=S.nextRent-S.day,overdue=(S.rentDue||0)>0,bad=overdue||(d<=1&&S.cash<S.rent);
- const dueText=overdue?`DUE ${fmt(S.rentDue)} (next delayed)`:`Rent ${fmt(S.rent)} due ${d<=0?'today':'in '+d+'d'}`;
- $('dayline').innerHTML=`<span>📅 Day ${S.day} · ${FLOORS[S.depth-1]}</span><span class="${bad?'warn':''}">🏠 ${dueText} (Cash ${fmt(S.cash)})</span><span>${'❤️'.repeat(3-S.strikes)}${'🖤'.repeat(S.strikes)}</span>`
+ const dueText=overdue?('DUE '+fmt(S.rentDue)+' (next delayed)'):('Rent '+fmt(S.rent)+' due '+(d<=0?'today':'in '+d+'d'));
+ $('dayline').innerHTML='<span>Day '+S.day+' · '+FLOORS[S.depth-1]+'</span><span class="'+(bad?'warn':'')+'">'+dueText+' (Cash '+fmt(S.cash)+')</span><span>Strikes: '+S.strikes+'/3</span>'
 }
 
-// ---------- shop, bounties & skill tree ----------
 const cost=n=>{const l=lv(n[0]);return Math.ceil(n[4]*Math.pow(1.88+Math.max(0,l-2)*.08,l))};
 const huC=i=>Math.ceil(HUS[i][1]*Math.pow(1.34,huN(i)));
-const pos=id=>{const n=NODES.find(n=>n[0]===id);return id==='root'?[440,Y[0]]:[X[n[5]],Y[n[6]]]};
+const pos=id=>{const n=NODES.find(x=>x[0]===id);return id==='root'?[440,Y[0]]:[X[n[5]],Y[n[6]]]};
 function treeHTML(){
  let L='';
- NODES.forEach(n=>{const a=pos(n[7]),b=pos(n[0]),on=n[7]==='root'||lv(n[7])>0;L+=`<line x1="${a[0]}" y1="${a[1]+38}" x2="${b[0]}" y2="${b[1]-38}" stroke="${on?'#7c5cff':'#444'}" stroke-width="${on?4:2}"/>`});
- let h=`<div id="treewrap"><div id="tree"><svg width="880" height="760">${L}</svg><div class="node root" style="left:${370}px;top:${Y[0]-38}px;width:140px">👆 You<br><small>Spend cash to grow</small></div>`;
- NODES.forEach(n=>{const [x,y]=pos(n[0]),l=lv(n[0]),locked=n[7]!=='root'&&!lv(n[7]),max=l>=n[3],c=cost(n);
-  h+=`<div class="node ${locked?'locked':max?'maxed':S.cash<c?'cant':'lit'}" ${locked||max?'':`data-c="${c}"`} style="left:${x-73}px;top:${y-38}px" onclick="buy('${n[0]}')"><b>${n[1]}</b>${l}/${n[3]}<small>${n[2]}</small>${max?'':`<em>${fmt(c)}</em>`}</div>`});
+ NODES.forEach(n=>{const a=pos(n[7]),b=pos(n[0]),on=n[7]==='root'||lv(n[7])>0;L+='<line x1="'+a[0]+'" y1="'+(a[1]+38)+'" x2="'+b[0]+'" y2="'+(b[1]-38)+'" stroke="'+(on?'#7c5cff':'#444')+'" stroke-width="'+(on?4:2)+'"/>'});
+ let h='<div id="treewrap"><div id="tree"><svg width="880" height="760">'+L+'</svg><div class="node root" style="left:370px;top:'+(Y[0]-38)+'px;width:140px">You<br><small>Spend cash to grow</small></div>';
+ NODES.forEach(n=>{const xy=pos(n[0]),x=xy[0],y=xy[1],l=lv(n[0]),locked=n[7]!=='root'&&!lv(n[7]),max=l>=n[3],c=cost(n);
+  const cls=locked?'locked':max?'maxed':S.cash<c?'cant':'lit';
+  h+='<div class="node '+cls+'" '+(locked||max?'':'data-c="'+c+'"')+' style="left:'+(x-73)+'px;top:'+(y-38)+'px" onclick="buy(\''+n[0]+'\')"><b>'+n[1]+'</b>'+l+'/'+n[3]+'<small>'+n[2]+'</small>'+(max?'':'<em>'+fmt(c)+'</em>')+'</div>'});
  return h+'</div></div>'
 }
 function claimBounty(id){
- const b=BOUNTIES.find(x=>x.id===id);if(!b||S.bClaimed.includes(id))return;
+ const b=BOUNTIES.find(x=>x.id===id);if(!b||S.bClaimed.indexOf(id)>=0)return;
  if((S.bProg[b.type]||0)<b.goal)return;
  S.bClaimed.push(id);S.cash+=b.reward;S.total+=b.reward;S.life=(S.life||0)+b.reward;save();shop()
 }
 function shop(info){
  updateDay();$('cash').textContent=fmt(S.cash);$('combo').textContent='';let h='';
- if(info)h+=`<div><b>Run ${S.runs} over.</b> Earned ${fmt(info.e)}${info.t>0?`, <span class="late">lost ${fmt(info.t)} to rent/bills</span>`:''}. Best combo ${info.best}. Kept <b>${fmt(info.net)}</b>.</div>`;
+ if(info)h+='<div><b>Run '+S.runs+' over.</b> Earned '+fmt(info.e)+(info.t>0?', <span class="late">lost '+fmt(info.t)+' to rent/bills</span>':'')+'. Best combo '+info.best+'. Kept <b>'+fmt(info.net)+'</b>.</div>';
  h+=rentBannerHTML();
- if(S.strikes>=3){h+=`<h2 class="late">🏚️ Evicted on day ${S.day}!</h2><div>Three missed rents and the landlord changed the locks.</div><button class="go" onclick="reset(0)">Start over (keep Rep)</button>`}
+ if(S.strikes>=3){h+='<h2 class="late">Evicted on day '+S.day+'!</h2><div>Three missed rents and the landlord changed the locks.</div><button class="go" onclick="reset(0)">Start over (keep Rep)</button>'}
  else{
-  h+=`<div class="tabs">${['📬 Bills','🌳 Skill Tree','💼 Hustles','🎯 Bounties','🏆 Leaderboard','🎰 Wheel','⛏️ Depths','✨ Ascend'].map((n,i)=>`<button class="${tab===i?'on':''}" onclick="tab=${i};shop()">${n}</button>`).join('')}</div>`;
+  const tabs=['Bills','Skill Tree','Hustles','Bounties','Leaderboard','Wheel','Depths','Ascend'];
+  h+='<div class="tabs">'+tabs.map((n,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="tab='+i+';shop()">'+n+'</button>').join('')+'</div>';
   if(tab>=5)h+=extraHTML();
   else if(tab===4)h+=boardHTML();
   else if(tab===3){
    h+='<div class="grid">';
    BOUNTIES.forEach(b=>{
-    const cur=Math.min(b.goal,S.bProg[b.type]||0),done=S.bClaimed.includes(b.id),ready=!done&&cur>=b.goal;
-    h+=`<div class="card"><div><b>${b.name}</b> (${cur}/${b.goal})<small>${b.desc} · Reward: ${fmt(b.reward)}</small></div>${done?'<span class="paid">✔ Claimed</span>':`<button ${ready?'':'disabled'} onclick="claimBounty('${b.id}')">Claim</button>`}</div>`
+    const cur=Math.min(b.goal,S.bProg[b.type]||0),done=S.bClaimed.indexOf(b.id)>=0,ready=!done&&cur>=b.goal;
+    h+='<div class="card"><div><b>'+b.name+'</b> ('+cur+'/'+b.goal+')<small>'+b.desc+' · Reward: '+fmt(b.reward)+'</small></div>'+(done?'<span class="paid">Claimed</span>':'<button '+(ready?'':'disabled')+' onclick="claimBounty(\''+b.id+'\')">Claim</button>')+'</div>'
    });
    h+='</div>'
   }
@@ -471,19 +462,19 @@ function shop(info){
   else{
    h+='<div class="grid">';
    if(tab===0){
-    h+=`<div class="card" style="grid-column:1/-1"><div><b>🏠 Rent Balance</b><small>${(S.rentDue||0)>0?`Remaining due: <b>${fmt(S.rentDue)}</b> (${Math.round(rentSkim()*100)}% run skim · next rent delayed)`:`Next rent ${fmt(S.rent)} on Day ${S.nextRent}`}</small></div>${(S.rentDue||0)>0?`<button class="okbtn" ${S.cash<=0?'disabled':''} onclick="payRentNow()">Pay ${S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash)}</button>`:'<span class="paid">Clear</span>'}</div>`;
-    vis().forEach(b=>{const i=S.bills.indexOf(b);h+=`<div class="card"><div><b class="${b.paid?'paid':''}">${b.n}</b> ${b.paid?'✔':fmt(b.a)}<small>Perk: ${b.perk}</small></div>${b.paid?'':`<button data-c="${b.a}" ${S.cash<b.a?'disabled':''} onclick="pay(${i})">Pay</button>`}</div>`})
+    const dueMsg=(S.rentDue||0)>0?('Remaining due: <b>'+fmt(S.rentDue)+'</b> ('+Math.round(rentSkim()*100)+'% run skim · next rent delayed)'):('Next rent '+fmt(S.rent)+' on Day '+S.nextRent);
+    h+='<div class="card" style="grid-column:1/-1"><div><b>Rent Balance</b><small>'+dueMsg+'</small></div>'+((S.rentDue||0)>0?'<button class="okbtn" '+(S.cash<=0?'disabled':'')+' onclick="payRentNow()">Pay '+(S.cash>=S.rentDue?fmt(S.rentDue):fmt(S.cash))+'</button>':'<span class="paid">Clear</span>')+'</div>';
+    vis().forEach(b=>{const i=S.bills.indexOf(b);h+='<div class="card"><div><b class="'+(b.paid?'paid':'')+'">'+b.n+'</b> '+(b.paid?'Paid':fmt(b.a))+'<small>Perk: '+b.perk+'</small></div>'+(b.paid?'':'<button data-c="'+b.a+'" '+(S.cash<b.a?'disabled':'')+' onclick="pay('+i+')">Pay</button>')+'</div>'})
    }
-   if(tab===2)HUS.forEach((u,i)=>h+=`<div class="card"><div><b>${u[0]}</b> x${huN(i)}<small>+${fmt(u[2])}/s each, only during runs</small></div><button data-c="${huC(i)}" ${S.cash<huC(i)?'disabled':''} onclick="buyH(${i})">${fmt(huC(i))}</button></div>`);
+   if(tab===2)HUS.forEach((u,i)=>h+='<div class="card"><div><b>'+u[0]+'</b> x'+huN(i)+'<small>+'+fmt(u[2])+'/s each, only during runs</small></div><button data-c="'+huC(i)+'" '+(S.cash<huC(i)?'disabled':'')+' onclick="buyH('+i+')">'+fmt(huC(i))+'</button></div>');
    h+='</div>'
   }
   const totSkim=Math.round(Math.min(.75,billSkim()+rentSkim())*100);
-  h+=`<div id="note">Hustle income: <b>${fmt(income())}/s</b> (during runs). ${totSkim>0?`Current run skim: <b>${totSkim}%</b>${(S.rentDue||0)>0?' (includes unpaid rent)':''}.`:'No run skim active.'}</div><button class="go" onclick="start()">▶ Enter the cave</button>`
+  h+='<div id="note">Hustle income: <b>'+fmt(income())+'/s</b> (during runs). '+(totSkim>0?('Current run skim: <b>'+totSkim+'%</b>'+((S.rentDue||0)>0?' (includes unpaid rent)':'')+'.'):'No run skim active.')+'</div><button class="go" onclick="start()">Enter the cave</button>'
  }
  const sx=$('treewrap')?$('treewrap').scrollLeft:0;$('shop').innerHTML=h;$('shop').style.display='block';if($('treewrap'))$('treewrap').scrollLeft=sx;if(tab===4)loadBoard();if(tab===5)drawWheel()
 }
 
-// ---------- endgame: wheel, floors, ascension ----------
 const WH=[['soft',26,'#8bff8f'],['runner',16,'#6ff0ee'],['heavy',16,'#7f95ff'],['splitter',14,'#ff9e5e'],['gold',8,'#ffe27a'],['spike',20,'#ff7a86']];
 const WN={soft:'GREEN',runner:'SPEEDY',heavy:'ARMOURED',splitter:'SPLITTER',gold:'GOLD JACKPOT',spike:'RED SPIKER'};
 const whW=()=>WH.map(w=>w[0]==='gold'?w[1]+lv('l5')*1.5:w[0]==='spike'?Math.max(10,w[1]-lv('l5')*1.2):w[1]);
@@ -500,10 +491,48 @@ function unlockDepth(d){const c=depthCost(d);if(d===(S.maxDepth||1)+1&&S.cash>=c
 function reset(g){const keep={rep:(S.rep||0)+g,pres:(S.pres||0)+(g?1:0),maxDepth:S.maxDepth||1,life:Math.max(S.life||0,S.total)};S=Object.assign(fresh(),keep);tab=0;save();shop()}
 function floorDesc(d){
  const tags=(FLOOR_ROSTER[d]||FLOOR_ROSTER[1]).map(x=>x[0]).filter(t=>t!=='soft'&&t!=='spike').slice(0,3).map(t=>t[0].toUpperCase()+t.slice(1));
- return `x${Math.pow(1.32,d-1).toFixed(2)} loot · +${(d-1)*8}% drain · Slimes: ${tags.join(', ')}`;
+ return 'x'+Math.pow(1.32,d-1).toFixed(2)+' loot · +'+((d-1)*8)+'% drain · Slimes: '+tags.join(', ');
 }
 function extraHTML(){
  let h='<div class="grid">';
- if(tab===5){const f=wheelFee();h+=`<div class="card" style="grid-column:1/-1;flex-direction:column;align-items:center;text-align:center"><b>🎰 Slime Wheel</b><small>Pay a fee and spin. Your next run opens with a ${12+lv('l5')*2}s wave of ONE slime type. One spin per rent cycle.</small><canvas id="wheel" width="260" height="260" style="width:260px;max-width:100%;margin:8px auto;box-shadow:none;cursor:default"></canvas>${S.wave?`<div class="paid">Next run: ${WN[S.wave]} wave!</div>`:''}<button ${S.cash<f||S.wave||S.spun?'disabled':''} onclick="spin()">${S.spun?'Spun this rent cycle':'Spin for '+fmt(f)}</button></div>`}
- if(tab===6){const mx=S.maxDepth||1;for(let d=1;d<=10;d++){const c=depthCost(d);h+=`<div class="card"><div><b>Floor ${d}: ${FLOORS[d-1]}</b> ${S.depth===d?'✔':''}<small>${floorDesc(d)}</small></div>${d<=mx?`<button ${S.depth===d?'disabled':''} onclick="S.depth=${d};save();shop()">Go</button>`:d===mx+1?`<button data-c="${c}" ${S.cash<c?'disabled':''} onclick="unlockDepth(${d})">${fmt(c)}</button>`:'<small>Locked</small>'}</div>`}}
- if
+ if(tab===5){const f=wheelFee();h+='<div class="card" style="grid-column:1/-1;flex-direction:column;align-items:center;text-align:center"><b>Slime Wheel</b><small>Pay a fee and spin. Your next run opens with a '+(12+lv('l5')*2)+'s wave of ONE slime type. One spin per rent cycle.</small><canvas id="wheel" width="260" height="260" style="width:260px;max-width:100%;margin:8px auto;box-shadow:none;cursor:default"></canvas>'+(S.wave?'<div class="paid">Next run: '+WN[S.wave]+' wave!</div>':'')+'<button '+(S.cash<f||S.wave||S.spun?'disabled':'')+' onclick="spin()">'+(S.spun?'Spun this rent cycle':'Spin for '+fmt(f))+'</button></div>'}
+ if(tab===6){const mx=S.maxDepth||1;for(let d=1;d<=10;d++){const c=depthCost(d);h+='<div class="card"><div><b>Floor '+d+': '+FLOORS[d-1]+'</b> '+(S.depth===d?'Active':'')+'<small>'+floorDesc(d)+'</small></div>'+(d<=mx?'<button '+(S.depth===d?'disabled':'')+' onclick="S.depth='+d+';save();shop()">Go</button>':d===mx+1?'<button data-c="'+c+'" '+(S.cash<c?'disabled':'')+' onclick="unlockDepth('+d+')">'+fmt(c)+'</button>':'<small>Locked</small>')+'</div>'}}
+ if(tab===7){const g=ascGain();h+='<div class="card" style="grid-column:1/-1;flex-direction:column;align-items:flex-start"><b>Ascension</b><small>Rep: <b>'+(S.rep||0)+'</b> (+'+((S.rep||0)*16)+'% loot and hustle income). Ascended '+(S.pres||0)+' times.</small><small>Resets cash, skills, hustles, bills and days; keeps Rep and unlocked floors. Earned this life: '+fmt(S.total)+'. Gain <b>'+g+'</b> Rep (needs '+fmt(450000)+' earned for first).</small><button '+(g<1?'disabled':'')+' onclick="if(confirm(\'Ascend for +'+g+' Rep?\'))reset('+g+')">Ascend (+'+g+' Rep)</button></div>'}
+ return h+'</div>'
+}
+
+function boardHTML(){return '<div class="card" style="margin-bottom:8px"><div>Your lifetime earnings: <b>'+fmt(Math.max(S.life||0,S.total))+'</b><small>'+(USER?('Playing as <b>'+esc(USER.name)+'</b>.'):'Log in or sign up to get on the board and keep your game on any device.')+'</small></div>'+(USER?'':'<button onclick="authModal(\'signup\')">Sign up</button>')+'</div><div id="board">Loading…</div>'}
+function submitScore(){if(!USER)return Promise.resolve({});return api('/api/leaderboard','POST',{score:Math.floor(Math.max(S.life||0,S.total)),day:S.day}).then(r=>r.status===401?(sessionLost(),r):r).catch(()=>({error:'could not reach the server'}))}
+function loadBoard(){if(!$('board'))return;fetch('/api/leaderboard').then(r=>r.json()).then(rows=>{if(!$('board'))return;$('board').innerHTML=rows.length?rows.map((r,i)=>'<div class="row '+(r.me?'me':'')+'"><span>'+(i+1)+'</span><span>'+esc(r.name)+'</span><span>'+fmt(r.score)+' <small>day '+r.day+'</small></span></div>').join(''):'No scores yet. Be the first!'}).catch(()=>{if($('board'))$('board').textContent='Leaderboard is offline here.'})}
+function pay(i){const b=S.bills[i];if(S.cash>=b.a){S.cash-=b.a;b.paid=true;save();shop()}}
+function buy(id){const n=NODES.find(x=>x[0]===id);if(!n||(n[7]!=='root'&&!lv(n[7]))||lv(id)>=n[3])return;const c=cost(n);if(S.cash>=c){S.cash-=c;S.sk[id]=lv(id)+1;save();shop()}}
+function buyH(i){const c=huC(i);if(S.cash>=c){S.cash-=c;S.hus[i]=huN(i)+1;save();shop()}}
+setInterval(()=>{const inc=income();if(!inc)return;if(run){S.cash+=inc/10;S.pass+=inc/10;S.total+=inc/10;S.life=(S.life||0)+inc/10}
+ if(!run){updateDay();$('cash').textContent=fmt(S.cash);const els=document.querySelectorAll('#shop [data-c]');for(let i=0;i<els.length;i++){const b=els[i],x=S.cash<+b.dataset.c;if(b.tagName==='BUTTON')b.disabled=x;else{b.classList.toggle('cant',x);b.classList.toggle('lit',!x)}}}},100);
+setInterval(save,5000);
+
+let USER=null,cloudVer=null,lastSent=null,pushing=false,syncing=false,deferredSync=false,modalOpen=false;
+const SYNC_K='ss_sync';
+const api=(path,method,body,extra)=>fetch(path,Object.assign({method:method||'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'},extra||{})).then(async r=>{let j={};try{j=await r.json()}catch(e){}return Object.assign({},j,{status:r.status})});
+const hasProgress=st=>st.runs>0||(st.life||0)>0||st.total>0;
+const summ=st=>'Day '+st.day+' · '+st.runs+' runs · '+fmt(Math.max(st.life||0,st.total))+' earned';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3800)}
+function renderAcct(){$('acct').innerHTML=USER?('<span><b>'+esc(USER.name)+'</b> <small>synced</small></span><button class="ghost" onclick="logout()">Log out</button>'):'<small>Guest: saved on this device only</small><button onclick="authModal(\'login\')">Log in / Sign up</button>'}
+function closeModal(){modalOpen=false;$('modal').innerHTML='';if(deferredSync&&!run){deferredSync=false;syncNow()}}
+function authModal(mode,msg){modalOpen=true;const su=mode==='signup';
+ $('modal').innerHTML='<div class="mback"><div class="mbox"><button class="x ghost" onclick="closeModal()" aria-label="Close">X</button><h2>'+(su?'Create account':'Log in')+'</h2><div class="mmsg">'+esc(msg||(su?'Save your progress in the cloud and play on any device. Your current progress comes with you.':'Welcome back! Log in to load your cloud save.'))+'</div><input id="au" placeholder="Username" maxlength="16" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="ap" type="password" placeholder="Password'+(su?' (8+ characters)':'')+'" autocomplete="'+(su?'new-password':'current-password')+'"><div id="aerr"></div><button class="go" id="asub">'+(su?'Sign up':'Log in')+'</button><div class="mswap">'+(su?'Already have an account?':'New here?')+' <a href="#" id="aswap">'+(su?'Log in':'Create an account')+'</a></div></div></div>';
+ const go=()=>submitAuth(su),k=e=>{if(e.key==='Enter')go()};$('asub').onclick=go;$('au').onkeydown=k;$('ap').onkeydown=k;$('aswap').onclick=e=>{e.preventDefault();authModal(su?'login':'signup')};$('au').focus()}
+async function submitAuth(su){const u=$('au').value.trim(),pw=$('ap').value,e=$('aerr'),b=$('asub');e.textContent='';
+ if(su){if(u.length<3||u.length>16){e.textContent='Username: 3-16 characters';return}if(pw.length<8){e.textContent='Password must be at least 8 characters.';return}}
+ else if(!u||!pw){e.textContent='Enter your username and password.';return}
+ b.disabled=true;b.textContent='...';
+ const r=await api(su?'/api/signup':'/api/login','POST',su?{username:u,password:pw,legacyId:legacyPid}:{username:u,password:pw}).catch(()=>null);
+ b.disabled=false;b.textContent=su?'Sign up':'Log in';
+ if(!r){e.textContent='Could not reach the server.';return}
+ if(r.status!==200||!r.user){e.textContent=r.error||'Something went wrong.';return}
+ USER=r.user;cloudVer=null;lastSent=null;closeModal();renderAcct();toast('Signed in as '+USER.name);await syncNow();submitScore();if(!run&&S.runs>0)shop()}
+function sessionLost(){USER=null;cloudVer=null;lastSent=null;renderAcct();toast('You were signed out. Log in again to keep syncing.')}
+async function logout(){if(run){toast('Finish your run first');return}
+ if(!confirm('Log out? Your game is safe in your cloud save. It will be cleared from this device.'))return;
+ await cloudPush();
+ if(pack()!==lastSent&&
