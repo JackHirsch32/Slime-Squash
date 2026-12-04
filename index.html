@@ -672,7 +672,11 @@ function updateDay() {
  const overdue = (S.rentDue || 0) > 0;
  const bad = overdue || (d <= 1 && S.cash < S.rent);
  const dueText = overdue ? ('DUE ' + fmt(S.rentDue) + ' (next delayed)') : ('Rent ' + fmt(S.rent) + ' due ' + (d <= 0 ? 'today' : 'in ' + d + 'd'));
- $('dayline').innerHTML = '<span>Day ' + S.day + ' · ' + FLOORS[S.depth - 1] + '</span><span class="' + (bad ? 'warn' : '') + '">' + dueText + ' (Cash ' + fmt(S.cash) + ')</span><span>Strikes: ' + S.strikes + '/3</span>';
+ $('dayline').innerHTML =
+  '<span>Day ' + S.day + ' · ' + FLOORS[S.depth - 1] + '</span>' +
+  '<span class="' + (bad ? 'warn' : '') + '">' + dueText +
+  ' (Cash ' + fmt(S.cash) + ')</span>' +
+  '<span>Strikes: ' + S.strikes + '/3</span>';
 }
 
 const cost = n => { const l = lv(n[0]); return Math.ceil(n[4] * Math.pow(1.88 + Math.max(0, l - 2) * .08, l)); };
